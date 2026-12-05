@@ -22,7 +22,7 @@ concurrency:
 jobs:
   build-linux:
     name: ${{ matrix.name }}
-    runs-on: self-hosted
+    runs-on: ${{ (github.event.repository.fork || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository)) && 'ubuntu-latest' || 'self-hosted' }}
     strategy:
       fail-fast: false
       matrix:
@@ -135,7 +135,7 @@ jobs:
       matrix:
         include:
           - os: linux
-            runner: self-hosted
+            runner: ${{ (github.event.repository.fork || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository)) && 'ubuntu-latest' || 'self-hosted' }}
           - os: windows
             runner: windows-latest
     runs-on: ${{ matrix.runner }}
@@ -261,7 +261,7 @@ jobs:
     name: Release
     if: startsWith(github.ref, 'refs/tags/')
     needs: [build-linux, build-windows, build-bridges]
-    runs-on: self-hosted
+    runs-on: ${{ (github.event.repository.fork || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository)) && 'ubuntu-latest' || 'self-hosted' }}
     permissions:
       contents: write
 
