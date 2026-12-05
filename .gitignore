@@ -9,3 +9,4 @@ obj*/
 
 # py
 __pycache__/
+dist/
