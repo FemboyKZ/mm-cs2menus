@@ -2,7 +2,7 @@
 
 ## Requirements
 
-- git and make (on Windows, run make from Git Bash)
+- git and make (on Windows, run make from Git Bash, or `.\make` from cmd or PowerShell, which runs it with Git Bash's sh)
 - Docker, or Python 3 with [AMBuild](https://github.com/alliedmodders/ambuild) 2.2+ and:
   - **Windows**: Visual Studio Build Tools with the C++ tools
   - **Linux**: clang
