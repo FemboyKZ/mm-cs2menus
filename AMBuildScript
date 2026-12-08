@@ -1,4 +1,4 @@
-# vim: set sts=2 ts=8 sw=2 tw=99 et ft=python:
+# vim: set sts=4 ts=8 sw=4 tw=99 et ft=python:
 import os
 
 

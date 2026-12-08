@@ -2,18 +2,20 @@ name: Build
 
 on:
   push:
-    branches: ["*"]
-    tags: ["*"]
+    branches: ["**"]
+    tags: ["**"]
     paths-ignore:
       - "configs/**"
-      - "README.md"
-      - "BUILDING.md"
+      - "translations/**"
+      - "*.txt"
+      - "*.md"
   pull_request:
-    branches: ["*"]
+    branches: ["**"]
     paths-ignore:
       - "configs/**"
-      - "README.md"
-      - "BUILDING.md"
+      - "translations/**"
+      - "*.txt"
+      - "*.md"
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -261,7 +263,7 @@ jobs:
     name: Release
     if: startsWith(github.ref, 'refs/tags/')
     needs: [build-linux, build-windows, build-bridges]
-    runs-on: ${{ (github.event.repository.fork || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository)) && 'ubuntu-latest' || 'self-hosted' }}
+    runs-on: ${{ github.event.repository.fork && 'ubuntu-latest' || 'self-hosted' }}
     permissions:
       contents: write
 

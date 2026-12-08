@@ -8,6 +8,10 @@ end_of_line = lf
 insert_final_newline = true
 indent_style = tab
 
-[*.{yaml,py}]
+[*.{yaml,yml}]
 indent_style = space
 indent_size = 2
+
+[{*.py,AMBuildScript,AMBuilder,PackageScript}]
+indent_style = space
+indent_size = 4
