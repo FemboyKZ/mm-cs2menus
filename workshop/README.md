@@ -1,12 +1,12 @@
 # cs2menus workshop addon
 
-Panorama layouts for cs2menus' `panorama` menu type: `menu.xml` for lists, `grid.xml` for image tiles, `showcase.xml` for one item's editor,
-`studio.xml` for an editor beside a 3D preview, `columns.xml` for everything at a glance and `table.xml` for a long sorted
-list with columns.
+Panorama layouts for cs2menus: `menu.xml` for lists, with cells under column headings when a menu has them, `grid.xml` for
+image tiles, `showcase.xml` for buttons beside an image and info card, `studio.xml` for the same docked beside a 3D preview
+and `columns.xml` for everything at a glance.
 `notice.xml` is `ICS2Menus::ShowNotice`'s box, not a menu.
-`menu.xml` and `notice.xml` are written by hand, `tools/gen_layouts.py` builds the other five: change it, not them.
+`notice.xml` is written by hand, `tools/gen_layouts.py` builds the other five: change it, not them.
 The plugin spawns one `custom_hud_layout` per player and layout, pointing at `panorama/layout/custom_game/cs2menus/<layout>.vxml_c`.
-It falls back to HTML menus when `menu.vxml_c` isn't mounted, and to the list when another layout isn't.
+Without `menu.vxml_c` mounted it refuses menus and gives the player the addon's link. A menu whose layout isn't mounted falls back to the list.
 
 Derived from cs2kz's menu layout ([cs2kz-metamod](https://github.com/KZGlobalTeam/cs2kz-metamod) `workshop/panorama`, by zer0.k).
 Unlike the rest of this repository, everything in this folder is licensed under the GNU AGPL v3, see [LICENSE](LICENSE).
@@ -16,13 +16,13 @@ Unlike the rest of this repository, everything in this folder is licensed under 
 `src/render/panorama_hud.cpp` writes the panel ids, dialog variables and classes the layouts declare. Keep both sides in step:
 
 - **Names.** Every id and dialog variable starts with its layout's prefix: `cm_` list, `cg_` grid, `cx_` showcase, `cs_` studio,
-  `cl_` columns, `ct_` table, `cn_` notice. The client matches them by name across all custom HUD layouts, so an unprefixed `item0` would collide with
+  `cl_` columns, `cn_` notice. The client matches them by name across all custom HUD layouts, so an unprefixed `item0` would collide with
   cs2kz's menu. After the prefix the layouts share names, so one writer serves them all.
 - **Slot counts** are the `k...` constants in `src/render/panorama_hud.h`. `tools/gen_layouts.py` names the one beside each
-  count it builds to, `menu.xml` has them by hand.
+  count it builds to.
 - **What the client accepts.** A custom HUD layout may only hold `Panel`, `Label` and `Button`, and a `Label` rejects `html`.
   Text is plain, colors and states are classes.
-- **Id budget.** The game interns at most 1024 panel ids and dialog variables per layout, and `menu.xml` uses 985.
+- **Id budget.** The game interns at most 1024 panel ids and dialog variables per layout, and `studio.xml` uses the most, 587.
   `gen_layouts.py` prints the counts, budget any new id.
 - **Widths.** The server can't measure text: what fits a tab row is guessed from the pixel constants at the top of
   `src/menu/manager.cpp` (`kTabRow` and the ones beside it). Change them with the styles.

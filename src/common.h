@@ -22,11 +22,6 @@ extern INetworkServerService *g_pNetworkServerService;
 class CGameEntitySystem;
 extern CGameEntitySystem *g_pEntitySystem;
 
-// Game event manager, resolved by signature (see render/center_html.cpp).
-// Used to build the show_survival_respawn_status event that carries center-screen HTML.
-class IGameEventManager2;
-extern IGameEventManager2 *g_pGameEventManager;
-
 // CGlobalVars accessor, only valid during an active game
 #include "game/print.h"
 

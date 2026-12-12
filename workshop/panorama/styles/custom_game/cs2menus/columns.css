@@ -1,4 +1,4 @@
-/* columns.xml. The window, tabs, chips and popups come from menu.css and grid.css, the badges from badges.css.
+/* columns.xml. The window, tabs, chips and popups come from menu.css, the badges from badges.css.
    Slot counts match panorama_hud.h. */
 
 #cl_root {
@@ -35,13 +35,6 @@
 #cl_root.collapsed .tabrow,
 #cl_root.collapsed .cols {
 	visibility: collapse;
-}
-
-/* The chips at the tab row's end, as the tabs' actions. */
-.tabrow .chips {
-	width: fit-children;
-	margin-bottom: 6px;
-	vertical-align: bottom;
 }
 
 /* --- columns, one per section, each scrolling on its own: 4 of 216. Each ends in 6px for its scroll bar, so the

@@ -1,6 +1,6 @@
 /* studio.xml: the showcase's buttons in a column at the right edge, the rest of the screen left to a 3D preview.
    A click anywhere else (cs_stage) hands the mouse to the view, the root gets "turning" until the plugin hands it back.
-   Buttons, tabs and pager come from showcase.css's sizes and grid.css, the window, popups and palette from menu.css. */
+   The window, toolbar, popups and palette come from menu.css. */
 
 #cs_root {
 	width: 100%;
@@ -79,14 +79,14 @@
 	color: #ffffff;
 }
 
-/* The plugin asked for no pill, as for a preview in the player's own view. */
+/* The plugin asked for no pill, as for a preview in the player's own view, or the player turned it off. */
 #cs_root.nohint .hint-pill {
 	visibility: collapse;
 }
 
-/* The control panel, kept on screen whatever the page, on the left edge, its top level with the box's.
-   Rows of 3 buttons of 106 plus 3px margins (336) in the 339 its padding leaves,
-   3 more of it on the left so a row sits as far from either edge. Solid like the box. */
+/* The box at the left edge, kept on screen whatever the page, its top level with the right box's:
+   the info card, then the control tabs and buttons. 342 inside its padding and border
+   Its parts start 6px in, where the buttons' edges are, and are 330 wide. Solid like the right box. */
 .left-col {
 	horizontal-align: left;
 	vertical-align: top;
@@ -94,12 +94,7 @@
 	margin-left: 24px;
 	width: 364px;
 	flow-children: down;
-}
-
-.controls-panel {
-	width: 100%;
-	flow-children: right-wrap;
-	padding: 10px 10px 10px 13px;
+	padding: 10px;
 	border: 1px solid #ffffff17;
 	border-radius: 5px;
 	background-image: url("s2r://panorama/images/backgrounds/bluedots_large_png.vtex");
@@ -108,23 +103,26 @@
 	background-color: rgb(13, 15, 18);
 }
 
+#cs_root.turning .left-col {
+	opacity: 0.35;
+}
+
+/* Rows of 3 buttons of 106 plus 3px margins (336), 3px in so their edges sit 6px in. */
+.controls-panel {
+	width: 100%;
+	flow-children: right-wrap;
+	padding-left: 3px;
+}
+
 .controls-panel.hidden {
 	visibility: collapse;
 }
 
-#cs_root.turning .controls-panel {
-	opacity: 0.35;
-}
-
-/* One tab per section of the control items, a full row above the buttons. */
+/* One tab per section of the control items, then the key list's button: a full row above the buttons. */
 .ctabs {
-	width: 100%;
+	width: 330px;
 	flow-children: right;
-	margin: 0px 3px 6px 3px;
-}
-
-.ctabs.hidden {
-	visibility: collapse;
+	margin: 0px 0px 6px 6px;
 }
 
 .ctab {
@@ -166,39 +164,25 @@
 	sound: "UIPanorama.generic_button_press";
 }
 
-/* The key list's button at the tabs' end, lit while the list is open: the root has "help" then. */
+/* The key list's switch at the tabs' end, a tab as tall. Open, only its mark lights: no underline, so it never reads as a second selected tab. The root has "help" then. */
 .help-btn {
-	width: 24px;
-	height: 24px;
-	vertical-align: center;
-	border-radius: 3px;
-	border: 1px solid #ffffff38;
-	background-color: #00000000;
-	transition-property: background-color, border-color;
+	width: 32px;
+	height: 32px;
+	border-bottom: 2px solid #ffffff14;
+	transition-property: background-color;
 	transition-duration: 0.05s;
 }
 
 .help-btn:hover {
-	background-color: #ffffff1c;
+	background-color: #ffffff14;
 }
 
-.help-btn.hidden {
-	visibility: collapse;
-}
-
-/* The mark sits a little high and left in its line's box. A margin moves a centered label by half of itself. */
 .help-btn-label {
 	horizontal-align: center;
 	vertical-align: center;
-	margin: 2px 0px 0px 3px;
-	font-size: 13px;
+	font-size: 14px;
 	font-weight: bold;
 	color: #ffffffa3;
-}
-
-#cs_root.help .help-btn {
-	border-color: #24f09785;
-	background-color: #24f09721;
 }
 
 #cs_root.help .help-btn-label {
@@ -494,29 +478,25 @@
 	x: 512px;
 }
 
-/* The info card: a window of its own under the control panel. */
+/* The info card: the left box's top part, a line under it. */
 #cs_root .info-card {
-	padding: 14px;
-	border: 1px solid #ffffff17;
-	border-radius: 5px;
-	background-color: rgb(13, 15, 18);
+	width: 330px;
+	margin: 0px 0px 10px 6px;
+	padding-bottom: 10px;
+	border-bottom: 1px solid #ffffff17;
 }
 
-/* 334 inside its padding and border: rows of 165, the second of a line 167. */
+/* Rows of 164, the second of a line 165. */
 #cs_root .info-row {
-	width: 165px;
+	width: 164px;
 }
 
 #cs_root .info-row.end {
-	width: 167px;
+	width: 165px;
 }
 
 #cs_root .info-row.wide {
 	width: 100%;
-}
-
-#cs_root.turning .info-card {
-	opacity: 0.35;
 }
 
 #cs_root.collapsed .info-card {
@@ -524,15 +504,13 @@
 }
 
 /* The key list, in the info card's place while the root has "help":
-   a row of key caps, the hint pill's, and what they do. */
+   a row of key caps, the hint pill's, and what they do, then the pill's switch. */
 .help-card {
-	width: 100%;
+	width: 330px;
 	flow-children: down;
-	margin-top: 10px;
-	padding: 14px;
-	border: 1px solid #ffffff17;
-	border-radius: 5px;
-	background-color: rgb(13, 15, 18);
+	margin: 0px 0px 10px 6px;
+	padding-bottom: 10px;
+	border-bottom: 1px solid #ffffff17;
 }
 
 .help-card.hidden,
@@ -540,10 +518,6 @@
 #cs_root.help .info-card,
 #cs_root.collapsed .help-card {
 	visibility: collapse;
-}
-
-#cs_root.turning .help-card {
-	opacity: 0.35;
 }
 
 .help-card .info-title {
@@ -570,6 +544,36 @@
 	white-space: nowrap;
 	text-overflow: ellipsis;
 	color: #ffffffa3;
+}
+
+.help-toggle {
+	width: 100%;
+	height: 30px;
+	margin-top: 6px;
+	border-radius: 3px;
+	border: 1px solid #ffffff14;
+	background-color: #ffffff0d;
+	transition-property: background-color, border-color;
+	transition-duration: 0.05s;
+}
+
+.help-toggle:hover {
+	background-color: #ffffff1f;
+	border-color: #ffffff40;
+}
+
+.help-toggle-label {
+	horizontal-align: center;
+	vertical-align: center;
+	font-size: 14px;
+}
+
+.snd .help-toggle:hover {
+	sound: "UIPanorama.generic_button_rollover";
+}
+
+.snd .help-toggle:active {
+	sound: "UIPanorama.generic_button_press";
 }
 
 /* The buttons' roles, as in showcase.css, at the studio's sizes. */

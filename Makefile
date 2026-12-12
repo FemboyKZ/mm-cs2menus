@@ -1,4 +1,6 @@
 ARTIFACT := cs2menus
+# Local builds include the test consumer, which is never packaged.
+export CS2MENUS_BUILD_EXAMPLES := 1
 
 include mm-utils/build/plugin.mk
 

@@ -1,5 +1,5 @@
 /* showcase.xml: one item's image with its details on the left, its options as buttons on the right.
-   Tabs and pager come from grid.css, the window, popups and palette from menu.css. Slot counts match panorama_hud.h. */
+   The window, toolbar, popups and palette come from menu.css. Slot counts match panorama_hud.h. */
 
 #cx_root {
 	width: 100%;
@@ -18,8 +18,8 @@
 	x: -188px;
 }
 
-/* The list's and the grid's window. What's inside has heights of its own, 506 as the grid's tiles,
-   so a chip row or a page with more than fits adds to the window's instead of squeezing anything. */
+/* The showcase's window: its buttons and card have heights of their own,
+   so a chip row or a taller page adds to the window's instead of squeezing anything. */
 #cx_root .menu-box {
 	height: fit-children;
 	min-height: 624px;

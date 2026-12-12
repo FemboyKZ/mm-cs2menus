@@ -78,10 +78,42 @@
               <Panel class="tab-caret" />
             </Button>
           </Panel>
+          <Panel id="cg_chips" class="chips hidden">
+            <Button id="cg_chip0" class="chip hidden">
+              <Label id="cg_chip_lbl0" class="chip-label" text="{s:cg_chip_lbl0}" />
+              <Label id="cg_chip_val0" class="chip-value" text="{s:cg_chip_val0}" />
+              <Panel class="chip-caret" />
+            </Button>
+            <Button id="cg_chip1" class="chip hidden">
+              <Label id="cg_chip_lbl1" class="chip-label" text="{s:cg_chip_lbl1}" />
+              <Label id="cg_chip_val1" class="chip-value" text="{s:cg_chip_val1}" />
+              <Panel class="chip-caret" />
+            </Button>
+            <Button id="cg_chip2" class="chip hidden">
+              <Label id="cg_chip_lbl2" class="chip-label" text="{s:cg_chip_lbl2}" />
+              <Label id="cg_chip_val2" class="chip-value" text="{s:cg_chip_val2}" />
+              <Panel class="chip-caret" />
+            </Button>
+            <Button id="cg_chip3" class="chip hidden">
+              <Label id="cg_chip_lbl3" class="chip-label" text="{s:cg_chip_lbl3}" />
+              <Label id="cg_chip_val3" class="chip-value" text="{s:cg_chip_val3}" />
+              <Panel class="chip-caret" />
+            </Button>
+            <Button id="cg_chip4" class="chip hidden">
+              <Label id="cg_chip_lbl4" class="chip-label" text="{s:cg_chip_lbl4}" />
+              <Label id="cg_chip_val4" class="chip-value" text="{s:cg_chip_val4}" />
+              <Panel class="chip-caret" />
+            </Button>
+            <Button id="cg_chip5" class="chip hidden">
+              <Label id="cg_chip_lbl5" class="chip-label" text="{s:cg_chip_lbl5}" />
+              <Label id="cg_chip_val5" class="chip-value" text="{s:cg_chip_val5}" />
+              <Panel class="chip-caret" />
+            </Button>
+          </Panel>
           <Panel id="cg_pager" class="pager hidden">
-            <Button id="cg_prev" class="popup-btn"><Label class="popup-btn-label" text="&lt;" /></Button>
+            <Button id="cg_prev" class="pager-btn pager-prev" />
             <Label id="cg_page" class="popup-page" text="{s:cg_page}" />
-            <Button id="cg_next" class="popup-btn"><Label class="popup-btn-label" text="&gt;" /></Button>
+            <Button id="cg_next" class="pager-btn pager-next" />
           </Panel>
         </Panel>
         <Button id="cg_input" class="input-bar hidden">
@@ -90,38 +122,6 @@
           <Label id="cg_input_hint" class="input-hint" text="{s:cg_input_hint}" />
           <Button id="cg_input_x" class="input-x" />
         </Button>
-        <Panel id="cg_chips" class="chips hidden">
-          <Button id="cg_chip0" class="chip hidden">
-            <Label id="cg_chip_lbl0" class="chip-label" text="{s:cg_chip_lbl0}" />
-            <Label id="cg_chip_val0" class="chip-value" text="{s:cg_chip_val0}" />
-            <Panel class="chip-caret" />
-          </Button>
-          <Button id="cg_chip1" class="chip hidden">
-            <Label id="cg_chip_lbl1" class="chip-label" text="{s:cg_chip_lbl1}" />
-            <Label id="cg_chip_val1" class="chip-value" text="{s:cg_chip_val1}" />
-            <Panel class="chip-caret" />
-          </Button>
-          <Button id="cg_chip2" class="chip hidden">
-            <Label id="cg_chip_lbl2" class="chip-label" text="{s:cg_chip_lbl2}" />
-            <Label id="cg_chip_val2" class="chip-value" text="{s:cg_chip_val2}" />
-            <Panel class="chip-caret" />
-          </Button>
-          <Button id="cg_chip3" class="chip hidden">
-            <Label id="cg_chip_lbl3" class="chip-label" text="{s:cg_chip_lbl3}" />
-            <Label id="cg_chip_val3" class="chip-value" text="{s:cg_chip_val3}" />
-            <Panel class="chip-caret" />
-          </Button>
-          <Button id="cg_chip4" class="chip hidden">
-            <Label id="cg_chip_lbl4" class="chip-label" text="{s:cg_chip_lbl4}" />
-            <Label id="cg_chip_val4" class="chip-value" text="{s:cg_chip_val4}" />
-            <Panel class="chip-caret" />
-          </Button>
-          <Button id="cg_chip5" class="chip hidden">
-            <Label id="cg_chip_lbl5" class="chip-label" text="{s:cg_chip_lbl5}" />
-            <Label id="cg_chip_val5" class="chip-value" text="{s:cg_chip_val5}" />
-            <Panel class="chip-caret" />
-          </Button>
-        </Panel>
         <Panel id="cg_tiles" class="tiles">
           <Panel id="cg_empty" class="empty-state hidden">
             <Label id="cg_empty_title" class="empty-title" text="{s:cg_empty_title}" />
@@ -638,9 +638,53 @@
           </Button>
         </Panel>
         <Panel class="popup-nav">
-          <Button id="cg_list_prev" class="popup-btn"><Label class="popup-btn-label" text="&lt;" /></Button>
+          <Button id="cg_list_prev" class="pager-btn pager-prev" />
           <Label id="cg_list_page" class="popup-page" text="{s:cg_list_page}" />
-          <Button id="cg_list_next" class="popup-btn"><Label class="popup-btn-label" text="&gt;" /></Button>
+          <Button id="cg_list_next" class="pager-btn pager-next" />
+        </Panel>
+      </Panel>
+      <Panel id="cg_jump" class="popup jump-popup hidden">
+        <Panel class="window-header">
+          <Label id="cg_jump_title" class="popup-title" text="{s:cg_jump_title}" />
+          <Button id="cg_jump_close" class="close-btn" />
+        </Panel>
+        <Panel class="jump-grid">
+          <Button id="cg_jump_b0" class="jump-btn hidden"><Label id="cg_jump_l0" class="jump-label" text="{s:cg_jump_l0}" /></Button>
+          <Button id="cg_jump_b1" class="jump-btn hidden"><Label id="cg_jump_l1" class="jump-label" text="{s:cg_jump_l1}" /></Button>
+          <Button id="cg_jump_b2" class="jump-btn hidden"><Label id="cg_jump_l2" class="jump-label" text="{s:cg_jump_l2}" /></Button>
+          <Button id="cg_jump_b3" class="jump-btn hidden"><Label id="cg_jump_l3" class="jump-label" text="{s:cg_jump_l3}" /></Button>
+          <Button id="cg_jump_b4" class="jump-btn hidden"><Label id="cg_jump_l4" class="jump-label" text="{s:cg_jump_l4}" /></Button>
+          <Button id="cg_jump_b5" class="jump-btn hidden"><Label id="cg_jump_l5" class="jump-label" text="{s:cg_jump_l5}" /></Button>
+          <Button id="cg_jump_b6" class="jump-btn hidden"><Label id="cg_jump_l6" class="jump-label" text="{s:cg_jump_l6}" /></Button>
+          <Button id="cg_jump_b7" class="jump-btn hidden"><Label id="cg_jump_l7" class="jump-label" text="{s:cg_jump_l7}" /></Button>
+          <Button id="cg_jump_b8" class="jump-btn hidden"><Label id="cg_jump_l8" class="jump-label" text="{s:cg_jump_l8}" /></Button>
+          <Button id="cg_jump_b9" class="jump-btn hidden"><Label id="cg_jump_l9" class="jump-label" text="{s:cg_jump_l9}" /></Button>
+          <Button id="cg_jump_b10" class="jump-btn hidden"><Label id="cg_jump_l10" class="jump-label" text="{s:cg_jump_l10}" /></Button>
+          <Button id="cg_jump_b11" class="jump-btn hidden"><Label id="cg_jump_l11" class="jump-label" text="{s:cg_jump_l11}" /></Button>
+          <Button id="cg_jump_b12" class="jump-btn hidden"><Label id="cg_jump_l12" class="jump-label" text="{s:cg_jump_l12}" /></Button>
+          <Button id="cg_jump_b13" class="jump-btn hidden"><Label id="cg_jump_l13" class="jump-label" text="{s:cg_jump_l13}" /></Button>
+          <Button id="cg_jump_b14" class="jump-btn hidden"><Label id="cg_jump_l14" class="jump-label" text="{s:cg_jump_l14}" /></Button>
+          <Button id="cg_jump_b15" class="jump-btn hidden"><Label id="cg_jump_l15" class="jump-label" text="{s:cg_jump_l15}" /></Button>
+          <Button id="cg_jump_b16" class="jump-btn hidden"><Label id="cg_jump_l16" class="jump-label" text="{s:cg_jump_l16}" /></Button>
+          <Button id="cg_jump_b17" class="jump-btn hidden"><Label id="cg_jump_l17" class="jump-label" text="{s:cg_jump_l17}" /></Button>
+          <Button id="cg_jump_b18" class="jump-btn hidden"><Label id="cg_jump_l18" class="jump-label" text="{s:cg_jump_l18}" /></Button>
+          <Button id="cg_jump_b19" class="jump-btn hidden"><Label id="cg_jump_l19" class="jump-label" text="{s:cg_jump_l19}" /></Button>
+          <Button id="cg_jump_b20" class="jump-btn hidden"><Label id="cg_jump_l20" class="jump-label" text="{s:cg_jump_l20}" /></Button>
+          <Button id="cg_jump_b21" class="jump-btn hidden"><Label id="cg_jump_l21" class="jump-label" text="{s:cg_jump_l21}" /></Button>
+          <Button id="cg_jump_b22" class="jump-btn hidden"><Label id="cg_jump_l22" class="jump-label" text="{s:cg_jump_l22}" /></Button>
+          <Button id="cg_jump_b23" class="jump-btn hidden"><Label id="cg_jump_l23" class="jump-label" text="{s:cg_jump_l23}" /></Button>
+          <Button id="cg_jump_b24" class="jump-btn hidden"><Label id="cg_jump_l24" class="jump-label" text="{s:cg_jump_l24}" /></Button>
+          <Button id="cg_jump_b25" class="jump-btn hidden"><Label id="cg_jump_l25" class="jump-label" text="{s:cg_jump_l25}" /></Button>
+          <Button id="cg_jump_b26" class="jump-btn hidden"><Label id="cg_jump_l26" class="jump-label" text="{s:cg_jump_l26}" /></Button>
+          <Button id="cg_jump_b27" class="jump-btn hidden"><Label id="cg_jump_l27" class="jump-label" text="{s:cg_jump_l27}" /></Button>
+          <Button id="cg_jump_b28" class="jump-btn hidden"><Label id="cg_jump_l28" class="jump-label" text="{s:cg_jump_l28}" /></Button>
+          <Button id="cg_jump_b29" class="jump-btn hidden"><Label id="cg_jump_l29" class="jump-label" text="{s:cg_jump_l29}" /></Button>
+          <Button id="cg_jump_b30" class="jump-btn hidden"><Label id="cg_jump_l30" class="jump-label" text="{s:cg_jump_l30}" /></Button>
+          <Button id="cg_jump_b31" class="jump-btn hidden"><Label id="cg_jump_l31" class="jump-label" text="{s:cg_jump_l31}" /></Button>
+          <Button id="cg_jump_b32" class="jump-btn hidden"><Label id="cg_jump_l32" class="jump-label" text="{s:cg_jump_l32}" /></Button>
+          <Button id="cg_jump_b33" class="jump-btn hidden"><Label id="cg_jump_l33" class="jump-label" text="{s:cg_jump_l33}" /></Button>
+          <Button id="cg_jump_b34" class="jump-btn hidden"><Label id="cg_jump_l34" class="jump-label" text="{s:cg_jump_l34}" /></Button>
+          <Button id="cg_jump_b35" class="jump-btn hidden"><Label id="cg_jump_l35" class="jump-label" text="{s:cg_jump_l35}" /></Button>
         </Panel>
       </Panel>
       <Panel id="cg_preview" class="popup preview-popup hidden">

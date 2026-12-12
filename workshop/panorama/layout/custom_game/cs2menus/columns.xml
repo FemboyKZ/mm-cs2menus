@@ -2,7 +2,6 @@
   <styles>
     <include src="file://{resources}/styles/custom_game/cs2menus/fonts.css" />
     <include src="file://{resources}/styles/custom_game/cs2menus/menu.css" />
-    <include src="file://{resources}/styles/custom_game/cs2menus/grid.css" />
     <include src="file://{resources}/styles/custom_game/cs2menus/badges.css" />
     <include src="file://{resources}/styles/custom_game/cs2menus/columns.css" />
     <include src="file://{resources}/styles/custom_game/cs2menus/tints.css" />
@@ -1394,9 +1393,9 @@
           </Button>
         </Panel>
         <Panel class="popup-nav">
-          <Button id="cl_list_prev" class="popup-btn"><Label class="popup-btn-label" text="&lt;" /></Button>
+          <Button id="cl_list_prev" class="pager-btn pager-prev" />
           <Label id="cl_list_page" class="popup-page" text="{s:cl_list_page}" />
-          <Button id="cl_list_next" class="popup-btn"><Label class="popup-btn-label" text="&gt;" /></Button>
+          <Button id="cl_list_next" class="pager-btn pager-next" />
         </Panel>
       </Panel>
       <Panel id="cl_msg" class="msg hidden">

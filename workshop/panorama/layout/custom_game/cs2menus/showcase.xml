@@ -2,11 +2,11 @@
   <styles>
     <include src="file://{resources}/styles/custom_game/cs2menus/fonts.css" />
     <include src="file://{resources}/styles/custom_game/cs2menus/menu.css" />
-    <include src="file://{resources}/styles/custom_game/cs2menus/grid.css" />
     <include src="file://{resources}/styles/custom_game/cs2menus/info.css" />
     <include src="file://{resources}/styles/custom_game/cs2menus/showcase.css" />
     <include src="file://{resources}/styles/custom_game/cs2menus/buttons.css" />
     <include src="file://{resources}/styles/custom_game/cs2menus/badges.css" />
+    <include src="file://{resources}/styles/custom_game/cs2menus/tints.css" />
     <include src="file://{resources}/styles/custom_game/cs2menus/econ.css" />
     <include src="file://{resources}/styles/custom_game/cs2menus/econ_wear.css" />
     <include src="file://{resources}/styles/custom_game/cs2menus/econ_stickers.css" />
@@ -82,10 +82,42 @@
                 <Panel class="tab-caret" />
               </Button>
             </Panel>
+            <Panel id="cx_chips" class="chips hidden">
+              <Button id="cx_chip0" class="chip hidden">
+                <Label id="cx_chip_lbl0" class="chip-label" text="{s:cx_chip_lbl0}" />
+                <Label id="cx_chip_val0" class="chip-value" text="{s:cx_chip_val0}" />
+                <Panel class="chip-caret" />
+              </Button>
+              <Button id="cx_chip1" class="chip hidden">
+                <Label id="cx_chip_lbl1" class="chip-label" text="{s:cx_chip_lbl1}" />
+                <Label id="cx_chip_val1" class="chip-value" text="{s:cx_chip_val1}" />
+                <Panel class="chip-caret" />
+              </Button>
+              <Button id="cx_chip2" class="chip hidden">
+                <Label id="cx_chip_lbl2" class="chip-label" text="{s:cx_chip_lbl2}" />
+                <Label id="cx_chip_val2" class="chip-value" text="{s:cx_chip_val2}" />
+                <Panel class="chip-caret" />
+              </Button>
+              <Button id="cx_chip3" class="chip hidden">
+                <Label id="cx_chip_lbl3" class="chip-label" text="{s:cx_chip_lbl3}" />
+                <Label id="cx_chip_val3" class="chip-value" text="{s:cx_chip_val3}" />
+                <Panel class="chip-caret" />
+              </Button>
+              <Button id="cx_chip4" class="chip hidden">
+                <Label id="cx_chip_lbl4" class="chip-label" text="{s:cx_chip_lbl4}" />
+                <Label id="cx_chip_val4" class="chip-value" text="{s:cx_chip_val4}" />
+                <Panel class="chip-caret" />
+              </Button>
+              <Button id="cx_chip5" class="chip hidden">
+                <Label id="cx_chip_lbl5" class="chip-label" text="{s:cx_chip_lbl5}" />
+                <Label id="cx_chip_val5" class="chip-value" text="{s:cx_chip_val5}" />
+                <Panel class="chip-caret" />
+              </Button>
+            </Panel>
             <Panel id="cx_pager" class="pager hidden">
-              <Button id="cx_prev" class="popup-btn"><Label class="popup-btn-label" text="&lt;" /></Button>
+              <Button id="cx_prev" class="pager-btn pager-prev" />
               <Label id="cx_page" class="popup-page" text="{s:cx_page}" />
-              <Button id="cx_next" class="popup-btn"><Label class="popup-btn-label" text="&gt;" /></Button>
+              <Button id="cx_next" class="pager-btn pager-next" />
             </Panel>
           </Panel>
           <Button id="cx_input" class="input-bar hidden">
@@ -94,38 +126,6 @@
             <Label id="cx_input_hint" class="input-hint" text="{s:cx_input_hint}" />
             <Button id="cx_input_x" class="input-x" />
           </Button>
-          <Panel id="cx_chips" class="chips hidden">
-            <Button id="cx_chip0" class="chip hidden">
-              <Label id="cx_chip_lbl0" class="chip-label" text="{s:cx_chip_lbl0}" />
-              <Label id="cx_chip_val0" class="chip-value" text="{s:cx_chip_val0}" />
-              <Panel class="chip-caret" />
-            </Button>
-            <Button id="cx_chip1" class="chip hidden">
-              <Label id="cx_chip_lbl1" class="chip-label" text="{s:cx_chip_lbl1}" />
-              <Label id="cx_chip_val1" class="chip-value" text="{s:cx_chip_val1}" />
-              <Panel class="chip-caret" />
-            </Button>
-            <Button id="cx_chip2" class="chip hidden">
-              <Label id="cx_chip_lbl2" class="chip-label" text="{s:cx_chip_lbl2}" />
-              <Label id="cx_chip_val2" class="chip-value" text="{s:cx_chip_val2}" />
-              <Panel class="chip-caret" />
-            </Button>
-            <Button id="cx_chip3" class="chip hidden">
-              <Label id="cx_chip_lbl3" class="chip-label" text="{s:cx_chip_lbl3}" />
-              <Label id="cx_chip_val3" class="chip-value" text="{s:cx_chip_val3}" />
-              <Panel class="chip-caret" />
-            </Button>
-            <Button id="cx_chip4" class="chip hidden">
-              <Label id="cx_chip_lbl4" class="chip-label" text="{s:cx_chip_lbl4}" />
-              <Label id="cx_chip_val4" class="chip-value" text="{s:cx_chip_val4}" />
-              <Panel class="chip-caret" />
-            </Button>
-            <Button id="cx_chip5" class="chip hidden">
-              <Label id="cx_chip_lbl5" class="chip-label" text="{s:cx_chip_lbl5}" />
-              <Label id="cx_chip_val5" class="chip-value" text="{s:cx_chip_val5}" />
-              <Panel class="chip-caret" />
-            </Button>
-          </Panel>
           <Panel class="showcase">
             <Panel class="stage">
               <Panel id="cx_shot" class="shot" />
@@ -822,9 +822,9 @@
           </Button>
         </Panel>
         <Panel class="popup-nav">
-          <Button id="cx_list_prev" class="popup-btn"><Label class="popup-btn-label" text="&lt;" /></Button>
+          <Button id="cx_list_prev" class="pager-btn pager-prev" />
           <Label id="cx_list_page" class="popup-page" text="{s:cx_list_page}" />
-          <Button id="cx_list_next" class="popup-btn"><Label class="popup-btn-label" text="&gt;" /></Button>
+          <Button id="cx_list_next" class="pager-btn pager-next" />
         </Panel>
       </Panel>
       <Panel id="cx_msg" class="msg hidden">

@@ -1,7 +1,6 @@
 #include "panorama_hud.h"
 #include "src/common.h"
 #include "src/entity/ccscustomhudlayout.h"
-#include "src/render/center_html.h"
 #include "sdk/gamedata.h"
 #include "utils/log.h"
 #include "sdk/sigscan.h"
@@ -36,12 +35,11 @@ namespace
 	// The layouts before the notice are the menus', one shown at a time.
 	constexpr int kMenuLayouts = static_cast<int>(Layout::Notice);
 	constexpr LayoutDef kLayouts[kLayoutCount] = {
-		{"panorama/layout/custom_game/cs2menus/menu.vxml_c", "cm_", "list", panorama_hud::kItemSlots, panorama_hud::kNavSlots},
+		{"panorama/layout/custom_game/cs2menus/menu.vxml_c", "cm_", "list", panorama_hud::kItemSlots, panorama_hud::kGridTabs},
 		{"panorama/layout/custom_game/cs2menus/grid.vxml_c", "cg_", "grid", panorama_hud::kGridSlots, panorama_hud::kGridTabs},
 		{"panorama/layout/custom_game/cs2menus/showcase.vxml_c", "cx_", "showcase", panorama_hud::kShowcaseSlots, panorama_hud::kShowcaseTabs},
 		{"panorama/layout/custom_game/cs2menus/studio.vxml_c", "cs_", "studio", panorama_hud::kShowcaseSlots, panorama_hud::kShowcaseTabs},
 		{"panorama/layout/custom_game/cs2menus/columns.vxml_c", "cl_", "columns", panorama_hud::kColumnSlots, panorama_hud::kGridTabs},
-		{"panorama/layout/custom_game/cs2menus/table.vxml_c", "ct_", "table", panorama_hud::kTableRows, panorama_hud::kTableKeys},
 		{"panorama/layout/custom_game/cs2menus/notice.vxml_c", "cn_", "notice", 0, 0},
 	};
 	// Lets a reloaded plugin find the windows it left behind.
@@ -234,13 +232,14 @@ namespace
 	// Clicks decoded from any layout, so the diagnostic can tell a dead click hook from an unclicked menu.
 	int s_clicksSeen = 0;
 
+	// RemoveEntity is optional: without it windows stay until the map changes.
 	bool Resolved()
 	{
-		return s_removeEntity && s_hud.Ready();
+		return s_hud.Ready();
 	}
 
 	// The layout rejects markup, so colors are classes. Keep in step with the cm-col rules in menu.css.
-	// The first 16 are the chat color codes 0x01-0x10 as center_html renders them.
+	// The first 16 are the old chat colors, the tones and tiers pick from them.
 	struct PaletteColor
 	{
 		const char *className;
@@ -315,7 +314,8 @@ namespace
 		void *address = sig::FindSignatureUnique(base, size, signature, multiple);
 		if (!address || multiple)
 		{
-			MMU_LOG_WARN("%s signature %s - panorama menus disabled.\n", name, address ? "matched multiple times" : "not found");
+			MMU_LOG_WARN("%s signature %s - menu windows stay until the map changes, reload cs2menus only with one.\n", name,
+						 address ? "matched multiple times" : "not found");
 			return nullptr;
 		}
 		return address;
@@ -498,18 +498,7 @@ namespace
 		}
 	};
 
-	// A tile's name is one label, in the color its text starts with.
-	std::string RowName(const panorama_hud::View::Row &row)
-	{
-		std::string name;
-		for (const panorama_hud::View::Segment &segment : row.segments)
-		{
-			name += segment.text;
-		}
-		return name;
-	}
-
-	// As MenuTone, "" for Info.
+	// 0 plain, 1 ok, 2 warn, 3 bad.
 	const char *ToneClass(int tone)
 	{
 		static const char *const kTones[] = {"", "tone-ok", "tone-warn", "tone-bad"};
@@ -546,8 +535,41 @@ namespace
 		w.Swap(panel, button.span >= 3 ? "span3" : button.span == 2 ? "span2" : "", "span");
 	}
 
-	void WriteListRows(Writer &w, const panorama_hud::View &view)
+	// The list's rows, and over them the headings of a menu with columns.
+	// The cells under a heading are set apart from the ones before by a gap.
+	void WriteRows(Writer &w, const panorama_hud::View &view)
 	{
+		const std::string root = w.Id("root");
+		w.Flag(root, "more", view.details);
+		// One page: the window is only as tall as its rows.
+		w.Flag(root, "fit", view.page.empty());
+		const std::string thead = w.Id("thead");
+		if (!view.heads.empty() || w.Touched(thead, "hidden"))
+		{
+			w.Class(thead, "hidden", view.heads.empty());
+		}
+		bool first[panorama_hud::kRowCells] = {};
+		int cellCount = 0;
+		for (int i = 0; i < panorama_hud::kRowHeads; i++)
+		{
+			const bool used = i < static_cast<int>(view.heads.size());
+			const std::string panel = w.Id("head%d", i);
+			if (used)
+			{
+				const panorama_hud::View::Head &head = view.heads[i];
+				w.Var(w.Id("head_lbl%d", i), head.label);
+				w.Swap(panel, i > 0 ? "w" + std::to_string(head.cells) : std::string(), "width");
+				w.Class(panel, "asc", head.sort > 0);
+				w.Class(panel, "desc", head.sort < 0);
+				w.Class(panel, "button", view.headButtons);
+				if (i > 0 && cellCount < panorama_hud::kRowCells)
+				{
+					first[cellCount] = true;
+					cellCount = std::min(cellCount + head.cells, panorama_hud::kRowCells);
+				}
+			}
+			w.Class(panel, "hidden", !used);
+		}
 		for (int i = 0; i < panorama_hud::kItemSlots; i++)
 		{
 			const bool used = i < static_cast<int>(view.rows.size());
@@ -555,23 +577,35 @@ namespace
 			if (used)
 			{
 				const panorama_hud::View::Row &row = view.rows[i];
-				for (int s = 0; s < panorama_hud::kRowSegments; s++)
-				{
-					// Unused runs are emptied, not hidden, so they take no width and keep their last class.
-					const std::string label = w.Id("seg%d_%d", i, s);
-					const bool filled = s < static_cast<int>(row.segments.size());
-					w.Var(label, filled ? row.segments[s].text : std::string());
-					if (filled)
-					{
-						w.Swap(label, ColorClass(row.segments[s].color));
-					}
-				}
+				const std::string name = w.Id("name%d", i);
+				w.Var(name, row.text);
 				const std::string value = w.Id("val%d", i);
 				w.Var(value, row.value);
-				if (!row.segments.empty())
+				if (!row.color.empty())
 				{
-					w.Swap(value, ColorClass(row.segments[0].color));
+					w.Swap(name, ColorClass(row.color));
+					w.Swap(value, ColorClass(row.color));
 				}
+				for (int k = 0; k < panorama_hud::kRowCells; k++)
+				{
+					const std::string cell = w.Id("c%d_%d", i, k);
+					const bool filled = k < static_cast<int>(row.cells.size());
+					if (k < cellCount)
+					{
+						w.Var(cell, filled ? row.cells[k].text : std::string());
+						if (filled)
+						{
+							// A tier's badge has the scale's colors, which tell 10 tiers apart where the palette doesn't.
+							const panorama_hud::View::Cell &filledCell = row.cells[k];
+							w.Swap(cell, filledCell.tier > 0 ? std::string() : ColorClass(filledCell.color));
+							w.Swap(cell, filledCell.tier > 0 ? "tier" + std::to_string(filledCell.tier) : std::string(), "tier");
+						}
+						w.Flag(cell, "badge", filled && row.cells[k].toned && !row.cells[k].text.empty());
+					}
+					w.Flag(cell, "first", k < cellCount && first[k]);
+					w.Class(cell, "hidden", k >= cellCount);
+				}
+				w.Flag(w.Id("corner%d", i), "on", row.details);
 				w.Control(panel, row);
 			}
 			w.Class(panel, "hidden", !used);
@@ -625,8 +659,7 @@ namespace
 		w.Var(w.Id("info_title"), info.title);
 		const std::string sub = w.Id("info_sub");
 		w.Var(sub, info.subtitle);
-		const std::string &color = info.subtitleColor;
-		w.Swap(sub, color.empty() ? std::string() : color[0] == '#' ? std::string(ColorClass(color)) : "rar-" + color);
+		w.Swap(sub, info.subtitleRarity.empty() ? std::string() : "rar-" + info.subtitleRarity);
 		const std::string meter = w.Id("info_meter");
 		w.Class(meter, "hidden", !info.meter);
 		if (info.meter)
@@ -720,7 +753,7 @@ namespace
 			const std::string panel = w.Id("item%d", i);
 			if (const panorama_hud::View::Row *row = slots[i])
 			{
-				w.Var(w.Id("name%d", i), RowName(*row));
+				w.Var(w.Id("name%d", i), row->text);
 				w.Var(w.Id("val%d", i), row->value);
 				const std::string image = w.Id("img%d", i);
 				w.Swap(image, row->image.empty() ? std::string() : "img-" + row->image);
@@ -858,8 +891,8 @@ namespace
 			if (used)
 			{
 				const panorama_hud::View::Row &row = view.rows[i];
-				const std::string name = RowName(row);
-				const char *color = ColorClass(row.segments.empty() ? std::string() : row.segments[0].color);
+				const std::string name = row.text;
+				const char *color = ColorClass(row.color);
 				const std::string nameLabel = w.Id("name%d", i);
 				w.Var(nameLabel, name);
 				w.Swap(nameLabel, color);
@@ -920,8 +953,8 @@ namespace
 			if (used)
 			{
 				const panorama_hud::View::Row &row = view.rows[i];
-				const std::string name = RowName(row);
-				const char *color = ColorClass(row.segments.empty() ? std::string() : row.segments[0].color);
+				const std::string name = row.text;
+				const char *color = ColorClass(row.color);
 				// A heading and a segment take their color from the styles.
 				const std::string nameLabel = w.Id("name%d", i);
 				w.Var(nameLabel, name);
@@ -932,6 +965,7 @@ namespace
 				const bool pic = pictured(i);
 				w.Flag(panel, "pic", pic);
 				w.Flag(panel, "tall", !pic && !row.heading && row.segCount == 0 && tallLine[flow.line[i]]);
+				w.Flag(panel, "valued", !pic && !row.value.empty());
 				w.Swap(panel, FillClass(flow.fill[i]), "fill");
 				WriteLongName(w, panel, i, name, pic, 36);
 				if (pic)
@@ -969,77 +1003,33 @@ namespace
 		WritePager(w, view);
 	}
 
-	// The table's headings and rows. The cells under a heading are set apart from the ones before by a gap.
-	void WriteTable(Writer &w, const panorama_hud::View &view)
-	{
-		w.Flag(w.Id("root"), "more", view.details);
-		// One page: the window is only as tall as its rows.
-		w.Flag(w.Id("root"), "fit", view.page.empty());
-		bool first[panorama_hud::kTableCells] = {};
-		int cellCount = 0;
-		for (int i = 0; i < panorama_hud::kTableColumns; i++)
-		{
-			const bool used = i < static_cast<int>(view.heads.size());
-			const std::string panel = w.Id("head%d", i);
-			if (used)
-			{
-				const panorama_hud::View::Head &head = view.heads[i];
-				w.Var(w.Id("head_lbl%d", i), head.label);
-				w.Swap(panel, i > 0 ? "w" + std::to_string(head.cells) : std::string(), "width");
-				w.Class(panel, "asc", head.sort > 0);
-				w.Class(panel, "desc", head.sort < 0);
-				w.Class(panel, "button", view.headButtons);
-				if (i > 0 && cellCount < panorama_hud::kTableCells)
-				{
-					first[cellCount] = true;
-					cellCount = std::min(cellCount + head.cells, panorama_hud::kTableCells);
-				}
-			}
-			w.Class(panel, "hidden", !used);
-		}
-		for (int i = 0; i < panorama_hud::kTableRows; i++)
-		{
-			const bool used = i < static_cast<int>(view.rows.size());
-			const std::string panel = w.Id("item%d", i);
-			if (used)
-			{
-				const panorama_hud::View::Row &row = view.rows[i];
-				const std::string name = w.Id("name%d", i);
-				w.Var(name, RowName(row));
-				if (!row.segments.empty())
-				{
-					w.Swap(name, ColorClass(row.segments[0].color));
-				}
-				for (int k = 0; k < panorama_hud::kTableCells; k++)
-				{
-					const std::string cell = w.Id("c%d_%d", i, k);
-					const bool filled = k < static_cast<int>(row.cells.size());
-					if (k < cellCount)
-					{
-						w.Var(cell, filled ? row.cells[k].text : std::string());
-						if (filled)
-						{
-							w.Swap(cell, ColorClass(row.cells[k].color));
-						}
-					}
-					w.Flag(cell, "first", k < cellCount && first[k]);
-					w.Class(cell, "hidden", k >= cellCount);
-				}
-				w.Flag(w.Id("corner%d", i), "on", row.details);
-				w.Class(panel, "disabled", row.disabled);
-			}
-			w.Class(panel, "hidden", !used);
-		}
-		WritePager(w, view);
-	}
-
 	void WritePopups(Writer &w, const panorama_hud::View &view)
 	{
-		const bool popup = view.step.open || view.list.open;
+		const bool popup = view.step.open || view.list.open || view.jump.open;
 		w.Class(w.Id("root"), "shift", popup);
-		// Only the list and the grid have the preview panel.
+		// Only the list and the grid have the preview panel and the letter grid.
 		if (view.layout == Layout::List || view.layout == Layout::Grid)
 		{
+			const std::string jump = w.Id("jump");
+			if (view.jump.open || w.Touched(jump, "hidden"))
+			{
+				w.Class(jump, "hidden", !view.jump.open);
+			}
+			if (view.jump.open)
+			{
+				w.Var(w.Id("jump_title"), view.jump.title);
+				for (int i = 0; i < panorama_hud::kJumpSlots; i++)
+				{
+					const bool used = i < static_cast<int>(view.jump.letters.size());
+					const std::string panel = w.Id("jump_b%d", i);
+					if (used)
+					{
+						w.Var(w.Id("jump_l%d", i), view.jump.letters[i]);
+						w.Class(panel, "selected", i == view.jump.selected);
+					}
+					w.Class(panel, "hidden", !used);
+				}
+			}
 			const bool preview = !popup && !view.image.empty();
 			w.Class(w.Id("root"), "preview", preview);
 			const std::string previewPanel = w.Id("preview");
@@ -1091,17 +1081,10 @@ namespace
 					w.Class(panel, "selected", row.selected);
 					w.Flag(panel, "marked", row.marked);
 					w.Swap(panel, ToneClass(row.tone), "tone");
-					// The list layout's rows have no second line and no icon, the table's no icon.
-					if (view.layout != Layout::List)
-					{
-						w.Text(w.Id("li_sub%d", i), row.sub);
-						w.Flag(panel, "two", !row.sub.empty());
-					}
-					if (view.layout != Layout::List && view.layout != Layout::Table)
-					{
-						w.Swap(w.Id("li_img%d", i), row.image.empty() ? std::string() : "img-" + row.image);
-						w.Flag(panel, "pic", icons);
-					}
+					w.Text(w.Id("li_sub%d", i), row.sub);
+					w.Flag(panel, "two", !row.sub.empty());
+					w.Swap(w.Id("li_img%d", i), row.image.empty() ? std::string() : "img-" + row.image);
+					w.Flag(panel, "pic", icons);
 				}
 				w.Class(panel, "hidden", !used);
 			}
@@ -1223,29 +1206,6 @@ int panorama_hud::TextCells(const std::string &text)
 	return cells;
 }
 
-std::vector<panorama_hud::View::Segment> panorama_hud::SplitColors(const std::string &text, const std::string &baseColor)
-{
-	std::vector<View::Segment> segments;
-	std::string color = baseColor;
-	for (unsigned char c : text)
-	{
-		if (c >= 0x01 && c <= 0x10)
-		{
-			const char *hex = center_html::ChatCodeToHex(c);
-			color = hex ? hex : baseColor;
-			continue;
-		}
-		// Whitespace has no visible color, so it stays in the run before it.
-		const bool extend = !segments.empty() && (segments.back().color == color || c == ' ' || segments.size() >= static_cast<size_t>(kRowSegments));
-		if (!extend)
-		{
-			segments.push_back({std::string(), color});
-		}
-		segments.back().text += static_cast<char>(c);
-	}
-	return segments;
-}
-
 bool panorama_hud::Init()
 {
 	if (Resolved())
@@ -1264,6 +1224,16 @@ bool panorama_hud::Init()
 		MMU_LOG_WARN("CCSCustomHudLayout schema fields not found - panorama menus disabled.\n");
 	}
 	return Resolved();
+}
+
+bool panorama_hud::Ready()
+{
+	return Resolved();
+}
+
+bool panorama_hud::HasWorld()
+{
+	return g_pEntitySystem != nullptr;
 }
 
 bool panorama_hud::Available(Layout layout)
@@ -1302,7 +1272,8 @@ bool panorama_hud::Show(int slot, const View &view)
 	}
 	// Every class ever written stays interned, an image tile's picture is one each. Near the limit the window starts over
 	// on a new entity, its classes written again from nothing.
-	if (schema::Collection<CUtlString>(&FieldAt<uint8_t>(entity, s_hud.classNames), s_hud.classNamesType).Count() > kMaxInterned - kClassHeadroom)
+	if (s_removeEntity
+		&& schema::Collection<CUtlString>(&FieldAt<uint8_t>(entity, s_hud.classNames), s_hud.classNamesType).Count() > kMaxInterned - kClassHeadroom)
 	{
 		s_removeEntity(entity);
 		s_windows[slot][layout] = Window {};
@@ -1354,13 +1325,9 @@ bool panorama_hud::Show(int slot, const View &view)
 	w.Class(w.Id("forward"), "disabled", !view.forwardButton);
 	w.Class(w.Id("refresh"), "disabled", !view.refreshButton);
 	w.Class(root, "collapsed", view.collapsed);
-	w.Class(w.Id("pages"), "hidden", view.nav.empty());
-	// The tab row goes when nothing is in it: no tabs, no page arrows, and in the columns no chips.
-	if (view.layout != Layout::List)
-	{
-		const bool chipsInRow = view.layout == Layout::Columns || view.layout == Layout::Table;
-		w.Class(root, "notabs", view.nav.empty() && view.page.empty() && (!chipsInRow || view.chips.empty()));
-	}
+	// The tab row goes when nothing is in it: no tabs, no page arrows and no chips. The studio has the last two under it.
+	const bool studio = view.layout == Layout::Studio;
+	w.Class(root, "notabs", view.nav.empty() && (studio || (view.page.empty() && view.chips.empty())));
 
 	const std::string navClass = ColorClass(view.navColor);
 	for (int i = 0; i < kLayouts[layout].nav; i++)
@@ -1391,12 +1358,6 @@ bool panorama_hud::Show(int slot, const View &view)
 		WriteChips(w, view);
 		WriteInput(w, view);
 	}
-	else if (view.layout == Layout::Table)
-	{
-		WriteTable(w, view);
-		WriteChips(w, view);
-		WriteInput(w, view);
-	}
 	else if (view.layout == Layout::Showcase || view.layout == Layout::Studio)
 	{
 		WriteButtons(w, view);
@@ -1423,23 +1384,18 @@ bool panorama_hud::Show(int slot, const View &view)
 				w.Class(panel, "hidden", !used);
 			}
 			w.Flag(root, "mirror", view.mirrored);
-			// The key list: its button while there are rows, the card in the info card's place while it's open.
+			// The key list, in the info card's place while it's open. It always has the hint pill's switch.
 			const int helpRows = std::min(static_cast<int>(view.help.size()), kHelpRows);
-			const bool helpOpen = view.helpOpen && helpRows > 0;
-			w.Flag(root, "help", helpOpen);
-			const std::string helpButton = w.Id("help");
-			if (helpRows > 0 || w.Touched(helpButton, "hidden"))
-			{
-				w.Class(helpButton, "hidden", helpRows == 0);
-			}
+			w.Flag(root, "help", view.helpOpen);
 			const std::string helpCard = w.Id("helpcard");
-			if (helpOpen || w.Touched(helpCard, "hidden"))
+			if (view.helpOpen || w.Touched(helpCard, "hidden"))
 			{
-				w.Class(helpCard, "hidden", !helpOpen);
+				w.Class(helpCard, "hidden", !view.helpOpen);
 			}
-			if (helpOpen)
+			if (view.helpOpen)
 			{
 				w.Var(w.Id("help_title"), view.helpTitle);
+				w.Var(w.Id("hinttoggle_lbl"), view.hintToggle);
 				for (int i = 0; i < kHelpRows; i++)
 				{
 					const bool used = i < helpRows;
@@ -1469,12 +1425,11 @@ bool panorama_hud::Show(int slot, const View &view)
 				}
 				w.Class(panel, "hidden", !used);
 			}
-			// The row holds the key list's button too, so a lone tab shows beside it.
-			const bool tabs = view.controlTabs.size() > 1 || (helpRows > 0 && !view.controls.empty());
-			w.Class(w.Id("ctabs"), "hidden", !tabs);
+			// The row holds the key list's button too, so a lone tab shows beside it, if it has a name.
+			const int tabCount = static_cast<int>(view.controlTabs.size());
 			for (int i = 0; i < kStudioControlTabs; i++)
 			{
-				const bool used = tabs && i < static_cast<int>(view.controlTabs.size());
+				const bool used = i < tabCount && (tabCount > 1 || !view.controlTabs[i].label.empty());
 				const std::string panel = w.Id("ctab%d", i);
 				if (used)
 				{
@@ -1506,7 +1461,10 @@ bool panorama_hud::Show(int slot, const View &view)
 	}
 	else
 	{
-		WriteListRows(w, view);
+		WriteRows(w, view);
+		WritePager(w, view);
+		WriteChips(w, view);
+		WriteInput(w, view);
 	}
 	WritePopups(w, view);
 	w.Class(root, "hidden", false);
@@ -1540,6 +1498,12 @@ bool panorama_hud::IsShown(int slot)
 		}
 	}
 	return false;
+}
+
+bool panorama_hud::IsNoticeShown(int slot)
+{
+	const int notice = static_cast<int>(Layout::Notice);
+	return mmu::ValidSlot(slot) && s_windows[slot][notice].shown && GetLayout(slot, notice);
 }
 
 bool panorama_hud::ShowNotice(int slot, const Notice &notice)
@@ -1687,8 +1651,10 @@ panorama_hud::Click panorama_hud::ParseClick(int slot, uint32_t layoutHandle, co
 		{"action2", Click::Action2},
 		{"stage", Click::Stage},
 		{"help", Click::Help},
+		{"hinttoggle", Click::HintToggle},
 		{"step_close", Click::PopupClose},
 		{"list_close", Click::PopupClose},
+		{"jump_close", Click::PopupClose},
 		{"list_prev", Click::ListPrev},
 		{"list_next", Click::ListNext},
 		{"prev", Click::PagePrev},
@@ -1717,10 +1683,10 @@ panorama_hud::Click panorama_hud::ParseClick(int slot, uint32_t layoutHandle, co
 	};
 
 	const Slotted slotted[] = {
-		{"step_b", kStepButtons, Click::Step},    {"li", kListSlots, Click::ListRow},     {"ctab", kStudioControlTabs, Click::ControlTab},
-		{"ctl", kStudioControls, Click::Control}, {"nav", def->nav, Click::Nav},          {"item", def->items, Click::Item},
-		{"dec", def->items, Click::ItemDec},      {"inc", def->items, Click::ItemInc},    {"corner", def->items, Click::Corner},
-		{"chip", kChipSlots, Click::Chip},        {"head", kTableColumns, Click::Column},
+		{"step_b", kStepButtons, Click::Step},    {"li", kListSlots, Click::ListRow},  {"ctab", kStudioControlTabs, Click::ControlTab},
+		{"ctl", kStudioControls, Click::Control}, {"nav", def->nav, Click::Nav},       {"item", def->items, Click::Item},
+		{"dec", def->items, Click::ItemDec},      {"inc", def->items, Click::ItemInc}, {"corner", def->items, Click::Corner},
+		{"chip", kChipSlots, Click::Chip},        {"head", kRowHeads, Click::Column},  {"jump_b", kJumpSlots, Click::Jump},
 	};
 	for (const Slotted &s : slotted)
 	{
@@ -1828,6 +1794,12 @@ void panorama_hud::OnClientDisconnect(int slot)
 	}
 	for (int layout = 0; layout < kLayoutCount; layout++)
 	{
+		// Without RemoveEntity the window stays the slot's, hidden: forgotten, OnCheckTransmit would send it to everyone.
+		if (!s_removeEntity)
+		{
+			HideWindow(slot, layout);
+			continue;
+		}
 		if (CCSCustomHudLayout *entity = GetLayout(slot, layout))
 		{
 			s_removeEntity(entity);
@@ -1881,7 +1853,12 @@ void panorama_hud::Shutdown()
 		for (int layout = 0; layout < kLayoutCount; layout++)
 		{
 			Window &window = s_windows[slot][layout];
-			if (CCSCustomHudLayout *entity = GetLayout(slot, layout))
+			// Without RemoveEntity the windows stay until the map changes, hidden: past the unload nothing filters them.
+			if (!s_removeEntity)
+			{
+				HideWindow(slot, layout);
+			}
+			else if (CCSCustomHudLayout *entity = GetLayout(slot, layout))
 			{
 				if (window.capture)
 				{

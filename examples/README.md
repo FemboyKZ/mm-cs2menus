@@ -1,20 +1,18 @@
-# CS2Menus test consumers / example plugins
+# CS2Menus test consumer
 
-Minimal consumer plugins for each host, to validate the cs2menus interface and the managed bridges end to end.
-Each opens a small demo menu (item + disabled row - submenu, with select/end callbacks) and exercises the `SetExternalBusy` coordination hook.
+A minimal consumer plugin, to validate the cs2menus interface end to end.
+Its demo menu has every item kind and tone, a way into every layout, the messages and the input field, and it exercises the `SetExternalBusy` coordination hook.
 
-All require the cs2menus Metamod plugin installed and loaded on the server.
+It requires the cs2menus Metamod plugin installed and loaded on the server.
 
-| Folder               | Host                    | Trigger                           |
-| -------------------- | ----------------------- | --------------------------------- |
-| `metamod`            | Metamod (C++)           | chat `!cs2menu`, `!cs2busy`       |
-| `swiftly`            | SwiftlyS2 (C#)          | `css_cs2menu`, `css_cs2menu_busy` |
-| `counterstrikesharp` | CounterStrikeSharp (C#) | `css_cs2menu`, `css_cs2menu_busy` |
+| Folder    | Host          | Trigger                                               |
+| --------- | ------------- | ----------------------------------------------------- |
+| `metamod` | Metamod (C++) | chat `!cs2menu`, `!cs2cancel`, `!cs2busy`, `!cs2free` |
 
 ## metamod (native)
 
-Uses `ICS2Menus` directly via `MetaFactory`.
-Built as an opt-in extra target that reuses the cs2menus SDK setup.
+Uses `ICS2Menus` through mm-utils' `CS2MenusClient`.
+Built as an opt-in extra target that reuses the cs2menus SDK setup. `make build` turns it on.
 
 bash:
 
@@ -36,19 +34,3 @@ ambuild
 The binary lands in the build tree as `cs2menus_consumer.*`.
 Drop it next to a normal Metamod plugin and add a `.vdf` pointing at it.
 Type `!cs2menu` in chat.
-
-## swiftly / counterstrikesharp
-
-Both reference the matching bridge project and bundle its dll, so the test plugin is self-contained:
-
-```bash
-dotnet build examples/swiftly/Cs2MenusSwiftlyExample.csproj -c Release
-dotnet build examples/counterstrikesharp/Cs2MenusCssExample.csproj -c Release
-```
-
-Install the build output into the host's plugin folder (see each framework's docs),
-then use the commands above.
-The bridge resolves the native cs2menus binary automatically via `LoadDefault`.
-
-In production, install the bridge once to its shared location (see [`../bridges/README.md`](../bridges/README.md))
-and reference it with `<Private>false</Private>` instead of bundling.

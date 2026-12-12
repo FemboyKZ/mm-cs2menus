@@ -129,7 +129,9 @@
 	height: fit-children;
 }
 
-#cm_root.collapsed .panes {
+#cm_root.collapsed .items,
+#cm_root.collapsed .tabrow,
+#cm_root.collapsed .input-bar {
 	visibility: collapse;
 }
 
@@ -166,76 +168,19 @@
 	background-image: url("s2r://panorama/images/icons/ui/refresh.vsvg");
 }
 
-.panes {
-	flow-children: right;
-	width: 100%;
-	height: fill-parent-flow(1);
-}
-
-/* --- left: pages --- */
-
-.nav {
-	flow-children: down;
-	width: 220px;
-	height: 100%;
-	overflow: squish scroll;
-	padding-right: 10px;
-	margin-right: 12px;
-	border-right: 1px solid #ffffff1a;
-}
-
-.nav.hidden {
-	visibility: collapse;
-}
-
-/* About 26 with its margin, so all 20 fit the window's 551 without scrolling. */
-.nav-btn {
-	width: 100%;
-	padding: 4px 10px;
-	margin-bottom: 1px;
-	border-radius: 3px;
-	background-color: #00000000;
-	transition-property: background-color;
-	transition-duration: 0.05s;
-}
-
-.nav-btn:hover {
-	background-color: #ffffff1a;
-}
-
-.nav-btn.selected {
-	background-color: #ffffff26;
-}
-
-.nav-btn.hidden {
-	visibility: collapse;
-}
-
-.nav-label {
-	width: 100%;
-	font-size: 15px;
-	white-space: nowrap;
-	text-overflow: ellipsis;
-}
-
-/* --- right: items --- */
-
-/* The list's scroll bar sits in what would be the window's right padding: the box leaves 4 of its 18 there,
-   the header and the rows the other 14, so rows end as far from the window's edge as they start. */
 #cm_root .menu-box {
-	padding-right: 4px;
+	height: fit-children;
 }
 
-#cm_root .menu-box .window-header {
-	padding-right: 14px;
-}
-
+/* 18 rows of 27 and 2 to spare, as tall on every page. As tall as its rows when there is one page, the root "fit". */
 .items {
 	flow-children: down;
-	width: fill-parent-flow(1);
-	height: 100%;
-	padding-right: 14px;
-	overflow: squish scroll;
+	width: 100%;
+	height: 488px;
+}
+
+.fit .items {
+	height: fit-children;
 }
 
 VerticalScrollBar {
@@ -260,11 +205,12 @@ VerticalScrollBar:hover .ScrollThumb {
 }
 
 .item {
-	width: 100%;
 	flow-children: right;
-	padding: 6px 8px 6px 12px;
+	width: 100%;
+	height: 27px;
+	padding: 0px 8px 0px 12px;
 	border-radius: 3px;
-	border-bottom: 1px solid #ffffff1f;
+	border-bottom: 1px solid #ffffff14;
 	background-color: #00000000;
 	transition-property: background-color;
 	transition-duration: 0.05s;
@@ -282,22 +228,18 @@ VerticalScrollBar:hover .ScrollThumb {
 	visibility: collapse;
 }
 
-/* One Label per differently colored run of the item text. */
-.item-text {
+.item-name {
 	width: fill-parent-flow(1);
-	flow-children: right;
-	vertical-align: middle;
-	overflow: clip;
+	vertical-align: center;
+	font-size: 16px;
+	white-space: nowrap;
+	text-overflow: ellipsis;
 }
 
-/* One run of the item text. Spacing is zeroed so runs join up like one line of text. */
-.item-seg {
-	font-size: 17px;
-	white-space: nowrap;
-	text-overflow: clip;
-	letter-spacing: 0px;
-	margin: 0px;
-	padding: 0px;
+.item-value,
+.item-step,
+.item-switch {
+	vertical-align: center;
 }
 
 .item-value {
@@ -521,6 +463,56 @@ VerticalScrollBar:hover .ScrollThumb {
 	width: 100%;
 }
 
+/* The jump chip's letters: six to a row in the popup's 326. */
+.jump-grid {
+	width: 100%;
+	flow-children: right-wrap;
+	margin-top: 10px;
+}
+
+.jump-btn {
+	width: 50px;
+	height: 40px;
+	margin: 2px;
+	border-radius: 3px;
+	background-color: #ffffff0f;
+	transition-property: background-color;
+	transition-duration: 0.05s;
+}
+
+.jump-btn:hover {
+	background-color: #ffffff26;
+}
+
+.jump-btn.selected {
+	background-color: #24f09733;
+}
+
+.jump-btn.hidden {
+	visibility: collapse;
+}
+
+.jump-label {
+	horizontal-align: center;
+	vertical-align: center;
+	font-size: 15px;
+	font-weight: bold;
+	white-space: nowrap;
+	text-overflow: shrink;
+}
+
+.jump-btn.selected .jump-label {
+	color: #24f097;
+}
+
+.snd .jump-btn:hover {
+	sound: "UIPanorama.generic_button_rollover";
+}
+
+.snd .jump-btn:active {
+	sound: "UIPanorama.generic_button_press";
+}
+
 .li {
 	width: 100%;
 	flow-children: right;
@@ -630,55 +622,74 @@ VerticalScrollBar:hover .ScrollThumb {
 	visibility: visible;
 }
 
-.popup-btn {
-	padding: 5px 12px;
-	margin: 0px 3px;
-	border-radius: 3px;
-	background-color: #ffffff1a;
-	transition-property: background-color;
-	transition-duration: 0.05s;
-}
-
-.popup-btn:hover {
-	background-color: #ffffff40;
-}
-
-.popup-btn.disabled {
-	opacity: 0.35;
-}
-
-.popup-btn-label {
-	horizontal-align: center;
-}
-
 .popup-page {
 	vertical-align: middle;
 	width: 60px;
 	text-align: center;
 }
 
-/* --- text colors, kPalette in panorama_hud.cpp. cm-col1 to cm-col16 are the chat color codes 0x01-0x10 --- */
+/* --- text colors, kPalette in panorama_hud.cpp --- */
 
-.cm-col1 { color: #FFFFFF; }
-.cm-col2 { color: #C03030; }
-.cm-col3 { color: #FF6699; }
-.cm-col4 { color: #4CAF50; }
-.cm-col5 { color: #9EB825; }
-.cm-col6 { color: #66CC66; }
-.cm-col7 { color: #CC3030; }
-.cm-col8 { color: #CCCCCC; }
-.cm-col9 { color: #FFFF00; }
-.cm-col10 { color: #B0C4DE; }
-.cm-col11 { color: #5070FF; }
-.cm-col12 { color: #3050C0; }
-.cm-col13 { color: #8090A0; }
-.cm-col14 { color: #E060C0; }
-.cm-col15 { color: #FF5050; }
-.cm-col16 { color: #FFD700; }
-.cm-col17 { color: #707070; }
-.cm-col18 { color: #A0A0A0; }
-.cm-col19 { color: #000000; }
-.cm-col20 { color: #FF2EE7; }
+.cm-col1 {
+	color: #ffffff;
+}
+.cm-col2 {
+	color: #c03030;
+}
+.cm-col3 {
+	color: #ff6699;
+}
+.cm-col4 {
+	color: #4caf50;
+}
+.cm-col5 {
+	color: #9eb825;
+}
+.cm-col6 {
+	color: #66cc66;
+}
+.cm-col7 {
+	color: #cc3030;
+}
+.cm-col8 {
+	color: #cccccc;
+}
+.cm-col9 {
+	color: #ffff00;
+}
+.cm-col10 {
+	color: #b0c4de;
+}
+.cm-col11 {
+	color: #5070ff;
+}
+.cm-col12 {
+	color: #3050c0;
+}
+.cm-col13 {
+	color: #8090a0;
+}
+.cm-col14 {
+	color: #e060c0;
+}
+.cm-col15 {
+	color: #ff5050;
+}
+.cm-col16 {
+	color: #ffd700;
+}
+.cm-col17 {
+	color: #707070;
+}
+.cm-col18 {
+	color: #a0a0a0;
+}
+.cm-col19 {
+	color: #000000;
+}
+.cm-col20 {
+	color: #ff2ee7;
+}
 
 /* --- sounds, on when the server adds "snd" to cm_root --- */
 
@@ -687,14 +698,6 @@ VerticalScrollBar:hover .ScrollThumb {
 }
 
 .snd .close-btn:active {
-	sound: "UIPanorama.generic_button_press";
-}
-
-.snd .nav-btn:hover {
-	sound: "UIPanorama.generic_button_rollover";
-}
-
-.snd .nav-btn:active {
 	sound: "UIPanorama.generic_button_press";
 }
 
@@ -711,14 +714,6 @@ VerticalScrollBar:hover .ScrollThumb {
 }
 
 .snd .li:active {
-	sound: "UIPanorama.generic_button_press";
-}
-
-.snd .popup-btn:not(.disabled):hover {
-	sound: "UIPanorama.generic_button_rollover";
-}
-
-.snd .popup-btn:not(.disabled):active {
 	sound: "UIPanorama.generic_button_press";
 }
 
@@ -1027,4 +1022,378 @@ VerticalScrollBar:hover .ScrollThumb {
 	animation-duration: 1.2s;
 	animation-iteration-count: infinite;
 	animation-timing-function: ease-in-out;
+}
+
+/* --- tabs, one per menu section --- */
+
+/* The row: the tabs, and at its end the chips and the page arrows.
+   The root gets "notabs" when the row would be empty.
+   The tabs' panel stays when only its tabs are gone, it keeps the row's end at the right. */
+.tabrow {
+	flow-children: right;
+	width: 100%;
+	margin-bottom: 10px;
+	border-bottom: 1px solid #ffffff1a;
+}
+
+.notabs .tabrow {
+	visibility: collapse;
+}
+
+/* On the row's line, whatever the row's end makes of its height. */
+.tabs {
+	flow-children: right;
+	width: fill-parent-flow(1);
+	vertical-align: bottom;
+}
+
+/* The open one is underlined, as the studio's control tabs are: a fill alone reads as the hover's. */
+.tab {
+	flow-children: right;
+	padding: 6px 14px 4px 14px;
+	margin-right: 2px;
+	border-radius: 3px 3px 0px 0px;
+	border-bottom: 2px solid #00000000;
+	background-color: #00000000;
+	transition-property: background-color, border-color;
+	transition-duration: 0.05s;
+}
+
+.tab:hover {
+	background-color: #ffffff1a;
+}
+
+.tab.selected {
+	border-bottom: 2px solid #24f097b3;
+	background-color: #ffffff0d;
+}
+
+.tab.hidden {
+	visibility: collapse;
+}
+
+.tab-label {
+	vertical-align: center;
+	font-size: 15px;
+	white-space: nowrap;
+	text-transform: uppercase;
+}
+
+/* On the tab the plugin marks. */
+.tab-dot {
+	visibility: collapse;
+	width: 6px;
+	height: 6px;
+	margin-right: 7px;
+	vertical-align: center;
+	border-radius: 50%;
+	background-color: #24f097;
+}
+
+.tab.marked .tab-dot {
+	visibility: visible;
+}
+
+/* The tab the ones without room hide behind, "+3": it opens the list popup with every tab. */
+.tab-caret {
+	visibility: collapse;
+	width: 10px;
+	height: 10px;
+	margin-left: 6px;
+	vertical-align: center;
+	background-image: url("s2r://panorama/images/custom_game/cs2menus/badge_caret.vsvg");
+	background-size: 10px 10px;
+	background-repeat: no-repeat;
+	wash-color: #ffffffa3;
+}
+
+.tab.more .tab-caret {
+	visibility: visible;
+}
+
+/* --- the input field. Chat is the keyboard, the field shows what's asked and what was typed.
+   Without an Input item it only shows while typing, laid over the first row so nothing moves --- */
+
+.input-bar {
+	flow-children: right;
+	width: 100%;
+	height: 38px;
+	margin-bottom: 10px;
+	padding: 0px 12px;
+	border-radius: 3px;
+	border: 1px solid #ffffff1f;
+	background-color: #00000059;
+	transition-property: border-color, background-color;
+	transition-duration: 0.05s;
+}
+
+.input-bar:hover {
+	border-color: #ffffff40;
+}
+
+.input-bar.hidden,
+#cg_root.collapsed .input-bar,
+#cx_root.collapsed .input-bar,
+#cs_root.collapsed .input-bar,
+#cl_root.collapsed .input-bar {
+	visibility: collapse;
+}
+
+.input-bar.overlay {
+	margin-bottom: -38px;
+	z-index: 2;
+	background-color: #0d0f12;
+}
+
+.input-bar.typing {
+	border-color: #24f09785;
+	background-color: #0d0f12;
+}
+
+.input-icon {
+	width: 14px;
+	height: 14px;
+	margin-right: 10px;
+	vertical-align: center;
+	background-image: url("s2r://panorama/images/custom_game/cs2menus/badge_search.vsvg");
+	background-size: 14px 14px;
+	background-repeat: no-repeat;
+	wash-color: #ffffff5c;
+}
+
+.input-bar.typing .input-icon {
+	wash-color: #24f097;
+}
+
+.input-text {
+	width: fill-parent-flow(1);
+	vertical-align: center;
+	font-size: 15px;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	color: #ffffff;
+}
+
+.input-bar.placeholder .input-text {
+	color: #ffffff5c;
+}
+
+.input-hint {
+	vertical-align: center;
+	margin-left: 8px;
+	font-size: 13px;
+	white-space: nowrap;
+	color: #ffffffa3;
+}
+
+.input-x {
+	visibility: collapse;
+	width: 22px;
+	height: 22px;
+	margin-left: 8px;
+	vertical-align: center;
+	border-radius: 3px;
+	background-color: #ffffff14;
+	background-image: url("s2r://panorama/images/control_icons/x_close_png.vtex");
+	background-size: 14px 14px;
+	background-repeat: no-repeat;
+	background-position: 50% 50%;
+	wash-color: #ffffffa3;
+}
+
+.input-x:hover {
+	background-color: #ffffff29;
+	wash-color: #ffffff;
+}
+
+.input-bar.clearable .input-x {
+	visibility: visible;
+}
+
+/* --- filter chips: a caret on the ones with options, the selected option beside the label --- */
+
+.chips {
+	flow-children: right;
+	width: 100%;
+	margin-bottom: 8px;
+}
+
+/* At the tab row's end, as the tabs' actions. */
+.tabrow .chips {
+	width: fit-children;
+	margin: 0px 0px 6px 10px;
+	vertical-align: bottom;
+}
+
+.chips.hidden,
+.chip.hidden,
+#cg_root.collapsed .chips,
+#cx_root.collapsed .chips,
+#cs_root.collapsed .chips {
+	visibility: collapse;
+}
+
+.chip {
+	flow-children: right;
+	height: 26px;
+	padding: 0px 10px 0px 12px;
+	margin-right: 6px;
+	border-radius: 13px;
+	border: 1px solid #ffffff1f;
+	background-color: #ffffff0a;
+	transition-property: background-color, border-color;
+	transition-duration: 0.05s;
+}
+
+.chip:hover {
+	background-color: #ffffff1a;
+	border-color: #ffffff40;
+}
+
+.chip.on {
+	border-color: #24f09780;
+	background-color: #24f09726;
+}
+
+.chip-label {
+	vertical-align: center;
+	font-size: 13px;
+	font-weight: bold;
+	white-space: nowrap;
+	color: #ffffffa3;
+}
+
+.chip.on .chip-label {
+	color: #ffffff;
+}
+
+.chip-value {
+	visibility: collapse;
+	vertical-align: center;
+	margin-left: 6px;
+	font-size: 13px;
+	font-weight: bold;
+	white-space: nowrap;
+	color: #24f097;
+}
+
+.chip.valued .chip-value {
+	visibility: visible;
+}
+
+.chip-caret {
+	visibility: collapse;
+	width: 10px;
+	height: 10px;
+	margin-left: 6px;
+	vertical-align: center;
+	background-image: url("s2r://panorama/images/custom_game/cs2menus/badge_caret.vsvg");
+	background-size: 10px 10px;
+	background-repeat: no-repeat;
+	wash-color: #ffffffa3;
+}
+
+.chip.menu .chip-caret {
+	visibility: visible;
+}
+
+/* A note only says something: dashed, no hover, its value in the text's color. */
+.chip.note {
+	border: 1px dashed #ffffff38;
+	background-color: #00000000;
+}
+
+.chip.note:hover {
+	border-color: #ffffff38;
+	background-color: #00000000;
+}
+
+.chip.note .chip-value {
+	max-width: 180px;
+	text-overflow: ellipsis;
+	color: #ffffff;
+}
+
+/* --- page arrows within a section --- */
+
+/* Clear of the row's line, also where the arrows are all the row has. */
+.pager {
+	flow-children: right;
+	vertical-align: bottom;
+	margin: 0px 0px 6px 8px;
+}
+
+/* The header's arrows, on a small button. */
+.pager-btn {
+	width: 24px;
+	height: 22px;
+	vertical-align: center;
+	border-radius: 3px;
+	background-color: #ffffff0f;
+	background-image: url("s2r://panorama/images/control_icons/arrow_solid_left_png.vtex");
+	background-size: 12px 12px;
+	background-repeat: no-repeat;
+	background-position: 50% 50%;
+	wash-color: #bbbbbb;
+	transition-property: background-color;
+	transition-duration: 0.05s;
+}
+
+.pager-next {
+	background-image: url("s2r://panorama/images/control_icons/arrow_solid_right_png.vtex");
+}
+
+.pager-btn:hover {
+	background-color: #ffffff26;
+	wash-color: #ffffff;
+}
+
+.pager-btn.disabled {
+	opacity: 0.3;
+}
+
+.pager-btn.disabled:hover {
+	background-color: #ffffff0f;
+	wash-color: #bbbbbb;
+}
+
+.snd .pager-btn:not(.disabled):hover {
+	sound: "UIPanorama.generic_button_rollover";
+}
+
+.snd .pager-btn:not(.disabled):active {
+	sound: "UIPanorama.generic_button_press";
+}
+
+.pager .popup-page {
+	width: 46px;
+	font-size: 14px;
+	color: #ffffffa3;
+}
+
+.pager.hidden {
+	visibility: collapse;
+}
+
+/* The studio's row under its tabs: the chips, the arrows at its end. Nothing in it, it has no height. */
+.chiprow {
+	flow-children: right;
+	width: 100%;
+}
+
+.chiprow .chips {
+	width: fill-parent-flow(1);
+}
+
+.chiprow .pager {
+	vertical-align: top;
+	margin: 3px 0px 8px 8px;
+}
+
+.snd .tab:hover {
+	sound: "UIPanorama.generic_button_rollover";
+}
+
+.snd .tab:active {
+	sound: "UIPanorama.generic_button_press";
 }

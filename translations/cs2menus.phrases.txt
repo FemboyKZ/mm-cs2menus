@@ -4,46 +4,10 @@
 
 "Phrases"
 {
-	// Menu chrome: navigation labels and footer hints
-	"Exit"
-	{
-		"en"	"Exit"
-	}
-	"Back"
-	{
-		"en"	"Back"
-	}
-	"Next Page"
-	{
-		"en"	"Next Page"
-	}
-	"Previous Page"
-	{
-		"en"	"Previous Page"
-	}
+	// Menu chrome: page and value labels
 	"Page {n}"
 	{
 		"en"	"Page {n}"
-	}
-	"Move"
-	{
-		"en"	"Move"
-	}
-	"Scroll"
-	{
-		"en"	"Scroll"
-	}
-	"Select"
-	{
-		"en"	"Select"
-	}
-	"Adjust"
-	{
-		"en"	"Adjust"
-	}
-	"Done"
-	{
-		"en"	"Done"
 	}
 	"On"
 	{
@@ -56,6 +20,18 @@
 	"Keys"
 	{
 		"en"	"Keys"
+	}
+	"Hide key hints"
+	{
+		"en"	"Hide key hints"
+	}
+	"Show key hints"
+	{
+		"en"	"Show key hints"
+	}
+	"Jump to"
+	{
+		"en"	"Jump to"
 	}
 	"Turn the view"
 	{
@@ -88,48 +64,6 @@
 		"en"	"Discard"
 	}
 
-	// Preferences menu
-	"Menu Preferences"
-	{
-		"en"	"Menu Preferences"
-	}
-	"Menu style"
-	{
-		"en"	"Menu style"
-	}
-	"Up key"
-	{
-		"en"	"Up key"
-	}
-	"Down key"
-	{
-		"en"	"Down key"
-	}
-	"Select key"
-	{
-		"en"	"Select key"
-	}
-	"Back key"
-	{
-		"en"	"Back key"
-	}
-	"Default"
-	{
-		"en"	"Default"
-	}
-	"Disabled"
-	{
-		"en"	"Disabled"
-	}
-	"Chat"
-	{
-		"en"	"Chat"
-	}
-	"Server default"
-	{
-		"en"	"Server default"
-	}
-
 	// Chat replies: permissions and availability
 	// Colors, for every chat reply below: text is {default} unless the line is an error or a denial, which is {red} throughout.
 	// On default lines the values are {green}. On red lines every inserted value is {default}. Usage lines carry no tags.
@@ -137,128 +71,12 @@
 	{
 		"en"	"{red}You don't have permission to use this command."
 	}
-	"Menu preferences are not available on this server."
+	"Menus need the cs2menus workshop addon, which this server doesn't have."
 	{
-		"en"	"{red}Menu preferences are not available on this server."
+		"en"	"{red}Menus need the cs2menus workshop addon, which this server doesn't have."
 	}
-	"Your menu preferences are still loading. Try again in a moment."
+	"Menus need the cs2menus workshop addon, which this server doesn't have: %s"
 	{
-		"en"	"{red}Your menu preferences are still loading. Try again in a moment."
-	}
-
-	// Chat replies: command arguments
-	"Unknown key %s=."
-	{
-		"en"	"{red}Unknown key {default}%s={red}."
-	}
-	"Put %s after a key, like key=value."
-	{
-		"en"	"{red}Put {default}%s{red} after a key, like key=value."
-	}
-	"A quote is left open."
-	{
-		"en"	"{red}A quote is left open."
-	}
-
-	// Chat replies: mm_menu_pref_type, mm_menu_pref_key and mm_menu_pref_show
-	"Usage: mm_menu_pref_type chat | html | panorama | default"
-	{
-		"en"	"Usage: mm_menu_pref_type chat | html | panorama | default"
-	}
-	"Menu style set to %s."
-	{
-		"en"	"Menu style set to {green}%s{default}."
-	}
-	"Usage: mm_menu_pref_key <up|down|select|back> key=<key|default|none>"
-	{
-		"en"	"Usage: mm_menu_pref_key <up|down|select|back> key=<key|default|none>"
-	}
-	"Unknown action. Use up, down, select or back."
-	{
-		"en"	"{red}Unknown action. Use up, down, select or back."
-	}
-	"Unknown key \"%s\"."
-	{
-		"en"	"{red}Unknown key \"{default}%s{red}\"."
-	}
-	"That key is already used for %s."
-	{
-		"en"	"{red}That key is already used for {default}%s{red}."
-	}
-	"%s key set to %s."
-	{
-		"en"	"{green}%s{default} key set to {green}%s{default}."
-	}
-	"Style: %s | Up: %s | Down: %s | Select: %s | Back: %s"
-	{
-		"en"	"Style: {green}%s{default} | Up: {green}%s{default} | Down: {green}%s{default} | Select: {green}%s{default} | Back: {green}%s"
-	}
-
-	// Chat replies: mm_menu_pref_reset
-	"Your menu preferences were reset to server defaults."
-	{
-		"en"	"Your menu preferences were reset to server defaults."
-	}
-	"An admin reset your menu preferences to server defaults."
-	{
-		"en"	"An admin reset your menu preferences to server defaults."
-	}
-	"Reset menu preferences for %s."
-	{
-		"en"	"Reset menu preferences for {green}%s{default}."
-	}
-	"Reset menu preferences for offline SteamID64 %llu."
-	{
-		"en"	"Reset menu preferences for offline SteamID64 {green}%llu{default}."
-	}
-	"Cannot target this player (higher immunity)."
-	{
-		"en"	"{red}Cannot target this player (higher immunity)."
-	}
-	"That player is offline. Resetting offline players needs root."
-	{
-		"en"	"{red}That player is offline. Resetting offline players needs root."
-	}
-
-	// Chat replies: target errors
-	"No matching players found."
-	{
-		"en"	"{red}No matching players found."
-	}
-	"No player found matching that name."
-	{
-		"en"	"{red}No player found matching that name."
-	}
-	"No player found with exact name."
-	{
-		"en"	"{red}No player found with exact name."
-	}
-	"Multiple players match that name. Be more specific."
-	{
-		"en"	"{red}Multiple players match that name. Be more specific."
-	}
-	"Multiple players matched. Use a more specific target."
-	{
-		"en"	"{red}Multiple players matched. Use a more specific target."
-	}
-	"Player not found with that slot/userid."
-	{
-		"en"	"{red}Player not found with that slot/userid."
-	}
-	"That number is a slot and also a player's name. Use #slot or &name."
-	{
-		"en"	"{red}That number is a slot and also a player's name. Use #slot or &name."
-	}
-	"Invalid SteamID64."
-	{
-		"en"	"{red}Invalid SteamID64."
-	}
-	"No player with that SteamID is online."
-	{
-		"en"	"{red}No player with that SteamID is online."
-	}
-	"You are not in-game."
-	{
-		"en"	"{red}You are not in-game."
+		"en"	"{red}Menus need the cs2menus workshop addon, which this server doesn't have: {default}%s"
 	}
 }

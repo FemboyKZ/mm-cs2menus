@@ -15,22 +15,19 @@ namespace panorama_hud
 	// Own file and id prefix each, since the client matches ids by name across every custom HUD layout.
 	enum class Layout
 	{
-		List,     // menu.xml, "cm_"
+		List,     // menu.xml, "cm_": a row per item, with cells under column headings when the menu has them
 		Grid,     // grid.xml, "cg_"
 		Showcase, // showcase.xml, "cx_"
 		Studio,   // studio.xml, "cs_": the showcase's buttons at the right edge, the rest of the screen a 3D preview
 		Columns,  // columns.xml, "cl_": a column per section, each scrolling on its own
-		Table,    // table.xml, "ct_": a name and its cells per row under column headings
 		Notice,   // notice.xml, "cn_". Last, see kMenuLayouts.
 		Count,
 	};
 
 	// Fixed by the layouts.
-	// The game interns at most 1024 panel ids and dialog variable names per layout, and every row run is one of each.
-	// The list's 28 rows of 27 runs, a value and its two step buttons use about 870, the popups about 50 more.
-	constexpr int kItemSlots = 28;
-	constexpr int kNavSlots = 20;
-	// Grid tiles (6 x 4 at the smallest size) and section tabs.
+	// The game interns at most 1024 panel ids and dialog variable names per layout.
+	constexpr int kItemSlots = 18;
+	// Grid tiles (6 x 4 at the smallest size), and the tab row's tabs of the list, the grid and the columns.
 	constexpr int kGridSlots = 24;
 	constexpr int kGridTabs = 10;
 
@@ -57,11 +54,9 @@ namespace panorama_hud
 	constexpr int kColumns = 4;
 	constexpr int kColumnRows = 16;
 	constexpr int kColumnSlots = kColumns * kColumnRows;
-	// The table's rows, the keys over them, the cells in a row and the column headings.
-	constexpr int kTableRows = 18;
-	constexpr int kTableKeys = 30;
-	constexpr int kTableCells = 12;
-	constexpr int kTableColumns = 6;
+	// The cells in a list row and the column headings over them.
+	constexpr int kRowCells = 12;
+	constexpr int kRowHeads = 6;
 	// The info card's label and value pairs, and its bar's bands.
 	constexpr int kInfoRows = 10;
 	constexpr int kInfoBands = 5;
@@ -69,19 +64,16 @@ namespace panorama_hud
 	constexpr int kHintParts = 5;
 	constexpr int kHintKeys = 4;
 	// The studio's key list: rows, and key caps in each.
-	constexpr int kHelpRows = 8;
+	constexpr int kHelpRows = 9;
 	constexpr int kHelpKeys = 3;
-	// Chips under the tabs, at the tab row's end in the columns and the table. Every layout but the list.
+	// Chips at the tab row's end, under the tabs in the studio.
 	constexpr int kChipSlots = 6;
 	// Showcase and studio pages of image tiles (3 x 4), out of the buttons.
 	constexpr int kStudioImageSlots = 12;
-	// Differently colored runs per row.
-	// The layout only takes plain text, so each run is its own label with a palette class.
-	// rtv's longest label is the current map in !nominate with 5+ courses in both modes, 27 runs.
-	constexpr int kRowSegments = 27;
 	// Popups are shared by every row, so their ids don't grow with rows.
 	constexpr int kListSlots = 16;
 	constexpr int kStepButtons = 4;
+	constexpr int kJumpSlots = 36; // the jump popup's letters
 
 	// CS_UM_CustomHudClicked
 	constexpr int kClickMessageId = 390;
@@ -89,10 +81,12 @@ namespace panorama_hud
 	// Text is plain, colors are "#RRGGBB" snapped to the addon's palette.
 	struct View
 	{
-		struct Segment
+		struct Cell
 		{
 			std::string text;
 			std::string color;
+			int tier = 0;       // 1-10: the tier scale's own color in place of `color`
+			bool toned = false; // drawn on a pill, as its tone isn't the row's
 		};
 
 		enum class Control
@@ -115,10 +109,11 @@ namespace panorama_hud
 
 		struct Row
 		{
-			std::vector<Segment> segments; // at most kRowSegments
-			std::vector<Segment> cells;    // table: at most kTableCells
-			bool details = false;          // table: the button at the row's end
-			std::string value;             // right-aligned, in the first segment's color
+			std::string text;
+			std::string color;       // "#RRGGBB", snapped to the palette
+			std::vector<Cell> cells; // list with columns: at most kRowCells
+			bool details = false;    // list with columns: the button at the row's end
+			std::string value;       // right-aligned, in the text's color
 			bool disabled = false;
 			Control control = Control::None;
 			bool on = false;       // Toggle
@@ -188,11 +183,11 @@ namespace panorama_hud
 		struct ListRow
 		{
 			std::string label;
-			std::string sub;       // a second line, not in the list layout
+			std::string sub;       // a second line
 			bool selected = false; // the current option
 			bool marked = false;   // a dot before it
-			int tone = 0;          // as MenuTone
-			std::string image;     // an icon before the text, not in the list layout or the table
+			int tone = 0;          // 0 plain, 1 ok, 2 warn, 3 bad
+			std::string image;     // an icon before the text
 		};
 
 		struct ListPopup
@@ -218,12 +213,21 @@ namespace panorama_hud
 		bool collapsed = false;
 		std::vector<Row> rows; // at most ItemSlots(layout): list rows or grid tiles
 		TileSize tiles = TileSize::Small;
-		std::vector<Nav> nav; // at most NavSlots(layout): the list's left column or the grid's tabs, empty hides them
+		std::vector<Nav> nav; // at most NavSlots(layout): the tab row, empty hides it
 		// The tab the ones without room hide behind, like "+3": its place among `nav`, -1 for none.
 		int navMore = -1;
 		std::vector<Chip> chips; // at most kChipSlots, empty hides the row
 
-		// Table: the first is over the rows' text, each one after it over `cells` of their cells.
+		// The list's and the grid's letter grid, from the jump chip.
+		struct Jump
+		{
+			bool open = false;
+			std::string title;
+			std::vector<std::string> letters; // at most kJumpSlots
+			int selected = -1;                // the page's
+		} jump;
+
+		// List with columns: the first is over the rows' text, each one after it over `cells` of their cells.
 		struct Head
 		{
 			std::string label;
@@ -231,13 +235,13 @@ namespace panorama_hud
 			int sort = 0; // an arrow: 1 up, -1 down
 		};
 
-		std::vector<Head> heads; // at most kTableColumns
+		std::vector<Head> heads; // at most kRowHeads
 		bool headButtons = false;
 		// Some row of the menu has details, so every row keeps the button's place.
 		bool details = false;
 		std::vector<Column> columns; // columns only, at most kColumns
 
-		// The input field above the chips: a menu's Input item, or a prompt while waiting for chat.
+		// The input field: a menu's Input item, or a prompt while waiting for chat.
 		struct Input
 		{
 			bool shown = false;
@@ -250,7 +254,7 @@ namespace panorama_hud
 		};
 
 		Input input;
-		// Under the window, empty hides it. Tone as MenuTone: 0 info, 1 ok, 2 warn, 3 bad.
+		// At the screen's bottom, empty hides it. Tone 0 plain, 1 ok, 2 warn, 3 bad.
 		std::string message;
 		int messageTone = 0;
 		// In the item area when there are no rows, an empty title hides it. Loading pulses.
@@ -266,7 +270,7 @@ namespace panorama_hud
 			bool shown = false;
 			std::string title;
 			std::string subtitle;
-			std::string subtitleColor; // "#RRGGBB", a rarity token or empty
+			std::string subtitleRarity; // a rarity token or empty
 			bool meter = false;
 			int mark = 0;    // where the marker sits
 			int rangeLo = 0; // dimmed outside these
@@ -296,10 +300,11 @@ namespace panorama_hud
 
 		std::vector<HintPart> hint; // at most kHintParts, none hides the pill
 		// Studio: the key list behind the "?" button at the control tabs' end, rows as the hint's parts, at most
-		// kHelpRows. None hides the button. Open, it takes the info card's place under `helpTitle`.
+		// kHelpRows. Open, it takes the info card's place under `helpTitle`, `hintToggle` labels the pill's switch under it.
 		std::vector<HintPart> help;
 		bool helpOpen = false;
 		std::string helpTitle;
+		std::string hintToggle;
 		// Studio: the box at the left edge, the control panel at the right.
 		bool mirrored = false;
 		// The header's scope chip, empty hides it. Teams bit 1 T, bit 2 CT, a button when it takes clicks.
@@ -318,7 +323,7 @@ namespace panorama_hud
 		};
 
 		Dialog dialog;
-		// The page arrows of every layout but the list, an empty page hides them.
+		// The page arrows, an empty page hides them.
 		std::string page;
 		bool prev = false;
 		bool next = false;
@@ -351,7 +356,7 @@ namespace panorama_hud
 		};
 
 		std::vector<ControlButton> controls;
-		// At most kStudioControlTabs, fewer than 2 hides the row.
+		// At most kStudioControlTabs. A lone tab shows when it has a name.
 		std::vector<Nav> controlTabs;
 		bool sounds = true;
 		StepPopup step;
@@ -372,11 +377,12 @@ namespace panorama_hud
 		Control,    // index = studio control panel button
 		ControlTab, // index = studio control panel tab
 		Help,       // the studio's key list button
-		Nav,        // index = left-column slot or grid tab
+		HintToggle, // the hint pill's switch in the key list
+		Nav,        // index = tab
 		Item,       // index = row or tile on the page
 		ItemDec,    // index = list row, the button before its value
 		ItemInc,    // the one after it
-		Corner,     // index = tile on the page, its corner button
+		Corner,     // index = tile on the page, its corner button; in the list the row's details button
 		Chip,       // index = filter chip
 		Input,      // the input field
 		InputClear, // its clear button
@@ -388,10 +394,11 @@ namespace panorama_hud
 		ListRow,    // index = list popup row
 		ListPrev,
 		ListNext,
-		PagePrev, // grid page arrows
+		PagePrev, // the page arrows
 		PageNext,
 		Notice,
-		Column, // index = table heading
+		Column, // index = list column heading
+		Jump,   // index = jump popup letter
 	};
 
 	// Plain text, an empty line is left out.
@@ -414,13 +421,14 @@ namespace panorama_hud
 	// The server can't measure text, this is what its guesses at what fits go by.
 	int TextCells(const std::string &text);
 
-	// Splits chat-colored text into runs, starting in baseColor. Past kRowSegments the rest joins the last run.
-	std::vector<View::Segment> SplitColors(const std::string &text, const std::string &baseColor);
-
-	// No-op once the signatures resolve.
+	// No-op once the schema resolves.
 	bool Init();
-	// Signatures resolved and the layout mounted.
+	// The custom HUD layout schema resolved, menus can be drawn once the addon is mounted.
+	bool Ready();
+	// Ready and the layout mounted.
 	bool Available(Layout layout = Layout::List);
+	// A map is up, so windows can be spawned.
+	bool HasWorld();
 
 	// Also enables cursor mode and hides the player's other layout. False without a usable window.
 	bool Show(int slot, const View &view);
@@ -428,6 +436,7 @@ namespace panorama_hud
 	void Hide(int slot);
 	bool IsShown(int slot);
 
+	bool IsNoticeShown(int slot);
 	// Never enables cursor mode. False without a usable window.
 	bool ShowNotice(int slot, const Notice &notice);
 	void HideNotice(int slot);

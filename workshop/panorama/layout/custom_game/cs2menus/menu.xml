@@ -2,6 +2,7 @@
   <styles>
     <include src="file://{resources}/styles/custom_game/cs2menus/fonts.css" />
     <include src="file://{resources}/styles/custom_game/cs2menus/menu.css" />
+    <include src="file://{resources}/styles/custom_game/cs2menus/rows.css" />
     <include src="file://{resources}/styles/custom_game/cs2menus/econ.css" />
     <include src="file://{resources}/styles/custom_game/cs2menus/econ_wear.css" />
   </styles>
@@ -22,1282 +23,676 @@
           <Button id="cm_collapse" class="hist-btn collapse-btn" />
           <Button id="cm_close" class="close-btn" />
         </Panel>
-        <Panel class="panes">
-          <Panel id="cm_pages" class="nav">
-            <Button id="cm_nav0" class="nav-btn hidden">
-              <Label id="cm_nav_lbl0" class="nav-label" text="{s:cm_nav_lbl0}" />
+        <Panel class="tabrow">
+          <Panel id="cm_pages" class="tabs">
+            <Button id="cm_nav0" class="tab hidden">
+              <Panel class="tab-dot" />
+              <Label id="cm_nav_lbl0" class="tab-label" text="{s:cm_nav_lbl0}" />
+              <Panel class="tab-caret" />
             </Button>
-            <Button id="cm_nav1" class="nav-btn hidden">
-              <Label id="cm_nav_lbl1" class="nav-label" text="{s:cm_nav_lbl1}" />
+            <Button id="cm_nav1" class="tab hidden">
+              <Panel class="tab-dot" />
+              <Label id="cm_nav_lbl1" class="tab-label" text="{s:cm_nav_lbl1}" />
+              <Panel class="tab-caret" />
             </Button>
-            <Button id="cm_nav2" class="nav-btn hidden">
-              <Label id="cm_nav_lbl2" class="nav-label" text="{s:cm_nav_lbl2}" />
+            <Button id="cm_nav2" class="tab hidden">
+              <Panel class="tab-dot" />
+              <Label id="cm_nav_lbl2" class="tab-label" text="{s:cm_nav_lbl2}" />
+              <Panel class="tab-caret" />
             </Button>
-            <Button id="cm_nav3" class="nav-btn hidden">
-              <Label id="cm_nav_lbl3" class="nav-label" text="{s:cm_nav_lbl3}" />
+            <Button id="cm_nav3" class="tab hidden">
+              <Panel class="tab-dot" />
+              <Label id="cm_nav_lbl3" class="tab-label" text="{s:cm_nav_lbl3}" />
+              <Panel class="tab-caret" />
             </Button>
-            <Button id="cm_nav4" class="nav-btn hidden">
-              <Label id="cm_nav_lbl4" class="nav-label" text="{s:cm_nav_lbl4}" />
+            <Button id="cm_nav4" class="tab hidden">
+              <Panel class="tab-dot" />
+              <Label id="cm_nav_lbl4" class="tab-label" text="{s:cm_nav_lbl4}" />
+              <Panel class="tab-caret" />
             </Button>
-            <Button id="cm_nav5" class="nav-btn hidden">
-              <Label id="cm_nav_lbl5" class="nav-label" text="{s:cm_nav_lbl5}" />
+            <Button id="cm_nav5" class="tab hidden">
+              <Panel class="tab-dot" />
+              <Label id="cm_nav_lbl5" class="tab-label" text="{s:cm_nav_lbl5}" />
+              <Panel class="tab-caret" />
             </Button>
-            <Button id="cm_nav6" class="nav-btn hidden">
-              <Label id="cm_nav_lbl6" class="nav-label" text="{s:cm_nav_lbl6}" />
+            <Button id="cm_nav6" class="tab hidden">
+              <Panel class="tab-dot" />
+              <Label id="cm_nav_lbl6" class="tab-label" text="{s:cm_nav_lbl6}" />
+              <Panel class="tab-caret" />
             </Button>
-            <Button id="cm_nav7" class="nav-btn hidden">
-              <Label id="cm_nav_lbl7" class="nav-label" text="{s:cm_nav_lbl7}" />
+            <Button id="cm_nav7" class="tab hidden">
+              <Panel class="tab-dot" />
+              <Label id="cm_nav_lbl7" class="tab-label" text="{s:cm_nav_lbl7}" />
+              <Panel class="tab-caret" />
             </Button>
-            <Button id="cm_nav8" class="nav-btn hidden">
-              <Label id="cm_nav_lbl8" class="nav-label" text="{s:cm_nav_lbl8}" />
+            <Button id="cm_nav8" class="tab hidden">
+              <Panel class="tab-dot" />
+              <Label id="cm_nav_lbl8" class="tab-label" text="{s:cm_nav_lbl8}" />
+              <Panel class="tab-caret" />
             </Button>
-            <Button id="cm_nav9" class="nav-btn hidden">
-              <Label id="cm_nav_lbl9" class="nav-label" text="{s:cm_nav_lbl9}" />
-            </Button>
-            <Button id="cm_nav10" class="nav-btn hidden">
-              <Label id="cm_nav_lbl10" class="nav-label" text="{s:cm_nav_lbl10}" />
-            </Button>
-            <Button id="cm_nav11" class="nav-btn hidden">
-              <Label id="cm_nav_lbl11" class="nav-label" text="{s:cm_nav_lbl11}" />
-            </Button>
-            <Button id="cm_nav12" class="nav-btn hidden">
-              <Label id="cm_nav_lbl12" class="nav-label" text="{s:cm_nav_lbl12}" />
-            </Button>
-            <Button id="cm_nav13" class="nav-btn hidden">
-              <Label id="cm_nav_lbl13" class="nav-label" text="{s:cm_nav_lbl13}" />
-            </Button>
-            <Button id="cm_nav14" class="nav-btn hidden">
-              <Label id="cm_nav_lbl14" class="nav-label" text="{s:cm_nav_lbl14}" />
-            </Button>
-            <Button id="cm_nav15" class="nav-btn hidden">
-              <Label id="cm_nav_lbl15" class="nav-label" text="{s:cm_nav_lbl15}" />
-            </Button>
-            <Button id="cm_nav16" class="nav-btn hidden">
-              <Label id="cm_nav_lbl16" class="nav-label" text="{s:cm_nav_lbl16}" />
-            </Button>
-            <Button id="cm_nav17" class="nav-btn hidden">
-              <Label id="cm_nav_lbl17" class="nav-label" text="{s:cm_nav_lbl17}" />
-            </Button>
-            <Button id="cm_nav18" class="nav-btn hidden">
-              <Label id="cm_nav_lbl18" class="nav-label" text="{s:cm_nav_lbl18}" />
-            </Button>
-            <Button id="cm_nav19" class="nav-btn hidden">
-              <Label id="cm_nav_lbl19" class="nav-label" text="{s:cm_nav_lbl19}" />
+            <Button id="cm_nav9" class="tab hidden">
+              <Panel class="tab-dot" />
+              <Label id="cm_nav_lbl9" class="tab-label" text="{s:cm_nav_lbl9}" />
+              <Panel class="tab-caret" />
             </Button>
           </Panel>
-          <Panel id="cm_items" class="items">
-            <Panel id="cm_empty" class="empty-state hidden">
-              <Label id="cm_empty_title" class="empty-title" text="{s:cm_empty_title}" />
-              <Label id="cm_empty_text" class="empty-text" text="{s:cm_empty_text}" />
-            </Panel>
-            <Button id="cm_item0" class="item hidden">
-              <Panel class="item-text">
-                <Label id="cm_seg0_0" class="item-seg" text="{s:cm_seg0_0}" />
-                <Label id="cm_seg0_1" class="item-seg" text="{s:cm_seg0_1}" />
-                <Label id="cm_seg0_2" class="item-seg" text="{s:cm_seg0_2}" />
-                <Label id="cm_seg0_3" class="item-seg" text="{s:cm_seg0_3}" />
-                <Label id="cm_seg0_4" class="item-seg" text="{s:cm_seg0_4}" />
-                <Label id="cm_seg0_5" class="item-seg" text="{s:cm_seg0_5}" />
-                <Label id="cm_seg0_6" class="item-seg" text="{s:cm_seg0_6}" />
-                <Label id="cm_seg0_7" class="item-seg" text="{s:cm_seg0_7}" />
-                <Label id="cm_seg0_8" class="item-seg" text="{s:cm_seg0_8}" />
-                <Label id="cm_seg0_9" class="item-seg" text="{s:cm_seg0_9}" />
-                <Label id="cm_seg0_10" class="item-seg" text="{s:cm_seg0_10}" />
-                <Label id="cm_seg0_11" class="item-seg" text="{s:cm_seg0_11}" />
-                <Label id="cm_seg0_12" class="item-seg" text="{s:cm_seg0_12}" />
-                <Label id="cm_seg0_13" class="item-seg" text="{s:cm_seg0_13}" />
-                <Label id="cm_seg0_14" class="item-seg" text="{s:cm_seg0_14}" />
-                <Label id="cm_seg0_15" class="item-seg" text="{s:cm_seg0_15}" />
-                <Label id="cm_seg0_16" class="item-seg" text="{s:cm_seg0_16}" />
-                <Label id="cm_seg0_17" class="item-seg" text="{s:cm_seg0_17}" />
-                <Label id="cm_seg0_18" class="item-seg" text="{s:cm_seg0_18}" />
-                <Label id="cm_seg0_19" class="item-seg" text="{s:cm_seg0_19}" />
-                <Label id="cm_seg0_20" class="item-seg" text="{s:cm_seg0_20}" />
-                <Label id="cm_seg0_21" class="item-seg" text="{s:cm_seg0_21}" />
-                <Label id="cm_seg0_22" class="item-seg" text="{s:cm_seg0_22}" />
-                <Label id="cm_seg0_23" class="item-seg" text="{s:cm_seg0_23}" />
-                <Label id="cm_seg0_24" class="item-seg" text="{s:cm_seg0_24}" />
-                <Label id="cm_seg0_25" class="item-seg" text="{s:cm_seg0_25}" />
-                <Label id="cm_seg0_26" class="item-seg" text="{s:cm_seg0_26}" />
-              </Panel>
-              <Button id="cm_dec0" class="item-step">
-                <Label class="item-step-label step-minus" text="-" />
-                <Label class="item-step-label step-prev" text="&lt;" />
-              </Button>
-              <Label id="cm_val0" class="item-value" text="{s:cm_val0}" />
-              <Button id="cm_inc0" class="item-step">
-                <Label class="item-step-label step-plus" text="+" />
-                <Label class="item-step-label step-next" text="&gt;" />
-              </Button>
-              <Panel class="item-switch">
-                <Panel class="item-knob" />
-              </Panel>
+          <Panel id="cm_chips" class="chips hidden">
+            <Button id="cm_chip0" class="chip hidden">
+              <Label id="cm_chip_lbl0" class="chip-label" text="{s:cm_chip_lbl0}" />
+              <Label id="cm_chip_val0" class="chip-value" text="{s:cm_chip_val0}" />
+              <Panel class="chip-caret" />
             </Button>
-            <Button id="cm_item1" class="item hidden">
-              <Panel class="item-text">
-                <Label id="cm_seg1_0" class="item-seg" text="{s:cm_seg1_0}" />
-                <Label id="cm_seg1_1" class="item-seg" text="{s:cm_seg1_1}" />
-                <Label id="cm_seg1_2" class="item-seg" text="{s:cm_seg1_2}" />
-                <Label id="cm_seg1_3" class="item-seg" text="{s:cm_seg1_3}" />
-                <Label id="cm_seg1_4" class="item-seg" text="{s:cm_seg1_4}" />
-                <Label id="cm_seg1_5" class="item-seg" text="{s:cm_seg1_5}" />
-                <Label id="cm_seg1_6" class="item-seg" text="{s:cm_seg1_6}" />
-                <Label id="cm_seg1_7" class="item-seg" text="{s:cm_seg1_7}" />
-                <Label id="cm_seg1_8" class="item-seg" text="{s:cm_seg1_8}" />
-                <Label id="cm_seg1_9" class="item-seg" text="{s:cm_seg1_9}" />
-                <Label id="cm_seg1_10" class="item-seg" text="{s:cm_seg1_10}" />
-                <Label id="cm_seg1_11" class="item-seg" text="{s:cm_seg1_11}" />
-                <Label id="cm_seg1_12" class="item-seg" text="{s:cm_seg1_12}" />
-                <Label id="cm_seg1_13" class="item-seg" text="{s:cm_seg1_13}" />
-                <Label id="cm_seg1_14" class="item-seg" text="{s:cm_seg1_14}" />
-                <Label id="cm_seg1_15" class="item-seg" text="{s:cm_seg1_15}" />
-                <Label id="cm_seg1_16" class="item-seg" text="{s:cm_seg1_16}" />
-                <Label id="cm_seg1_17" class="item-seg" text="{s:cm_seg1_17}" />
-                <Label id="cm_seg1_18" class="item-seg" text="{s:cm_seg1_18}" />
-                <Label id="cm_seg1_19" class="item-seg" text="{s:cm_seg1_19}" />
-                <Label id="cm_seg1_20" class="item-seg" text="{s:cm_seg1_20}" />
-                <Label id="cm_seg1_21" class="item-seg" text="{s:cm_seg1_21}" />
-                <Label id="cm_seg1_22" class="item-seg" text="{s:cm_seg1_22}" />
-                <Label id="cm_seg1_23" class="item-seg" text="{s:cm_seg1_23}" />
-                <Label id="cm_seg1_24" class="item-seg" text="{s:cm_seg1_24}" />
-                <Label id="cm_seg1_25" class="item-seg" text="{s:cm_seg1_25}" />
-                <Label id="cm_seg1_26" class="item-seg" text="{s:cm_seg1_26}" />
-              </Panel>
-              <Button id="cm_dec1" class="item-step">
-                <Label class="item-step-label step-minus" text="-" />
-                <Label class="item-step-label step-prev" text="&lt;" />
-              </Button>
-              <Label id="cm_val1" class="item-value" text="{s:cm_val1}" />
-              <Button id="cm_inc1" class="item-step">
-                <Label class="item-step-label step-plus" text="+" />
-                <Label class="item-step-label step-next" text="&gt;" />
-              </Button>
-              <Panel class="item-switch">
-                <Panel class="item-knob" />
-              </Panel>
+            <Button id="cm_chip1" class="chip hidden">
+              <Label id="cm_chip_lbl1" class="chip-label" text="{s:cm_chip_lbl1}" />
+              <Label id="cm_chip_val1" class="chip-value" text="{s:cm_chip_val1}" />
+              <Panel class="chip-caret" />
             </Button>
-            <Button id="cm_item2" class="item hidden">
-              <Panel class="item-text">
-                <Label id="cm_seg2_0" class="item-seg" text="{s:cm_seg2_0}" />
-                <Label id="cm_seg2_1" class="item-seg" text="{s:cm_seg2_1}" />
-                <Label id="cm_seg2_2" class="item-seg" text="{s:cm_seg2_2}" />
-                <Label id="cm_seg2_3" class="item-seg" text="{s:cm_seg2_3}" />
-                <Label id="cm_seg2_4" class="item-seg" text="{s:cm_seg2_4}" />
-                <Label id="cm_seg2_5" class="item-seg" text="{s:cm_seg2_5}" />
-                <Label id="cm_seg2_6" class="item-seg" text="{s:cm_seg2_6}" />
-                <Label id="cm_seg2_7" class="item-seg" text="{s:cm_seg2_7}" />
-                <Label id="cm_seg2_8" class="item-seg" text="{s:cm_seg2_8}" />
-                <Label id="cm_seg2_9" class="item-seg" text="{s:cm_seg2_9}" />
-                <Label id="cm_seg2_10" class="item-seg" text="{s:cm_seg2_10}" />
-                <Label id="cm_seg2_11" class="item-seg" text="{s:cm_seg2_11}" />
-                <Label id="cm_seg2_12" class="item-seg" text="{s:cm_seg2_12}" />
-                <Label id="cm_seg2_13" class="item-seg" text="{s:cm_seg2_13}" />
-                <Label id="cm_seg2_14" class="item-seg" text="{s:cm_seg2_14}" />
-                <Label id="cm_seg2_15" class="item-seg" text="{s:cm_seg2_15}" />
-                <Label id="cm_seg2_16" class="item-seg" text="{s:cm_seg2_16}" />
-                <Label id="cm_seg2_17" class="item-seg" text="{s:cm_seg2_17}" />
-                <Label id="cm_seg2_18" class="item-seg" text="{s:cm_seg2_18}" />
-                <Label id="cm_seg2_19" class="item-seg" text="{s:cm_seg2_19}" />
-                <Label id="cm_seg2_20" class="item-seg" text="{s:cm_seg2_20}" />
-                <Label id="cm_seg2_21" class="item-seg" text="{s:cm_seg2_21}" />
-                <Label id="cm_seg2_22" class="item-seg" text="{s:cm_seg2_22}" />
-                <Label id="cm_seg2_23" class="item-seg" text="{s:cm_seg2_23}" />
-                <Label id="cm_seg2_24" class="item-seg" text="{s:cm_seg2_24}" />
-                <Label id="cm_seg2_25" class="item-seg" text="{s:cm_seg2_25}" />
-                <Label id="cm_seg2_26" class="item-seg" text="{s:cm_seg2_26}" />
-              </Panel>
-              <Button id="cm_dec2" class="item-step">
-                <Label class="item-step-label step-minus" text="-" />
-                <Label class="item-step-label step-prev" text="&lt;" />
-              </Button>
-              <Label id="cm_val2" class="item-value" text="{s:cm_val2}" />
-              <Button id="cm_inc2" class="item-step">
-                <Label class="item-step-label step-plus" text="+" />
-                <Label class="item-step-label step-next" text="&gt;" />
-              </Button>
-              <Panel class="item-switch">
-                <Panel class="item-knob" />
-              </Panel>
+            <Button id="cm_chip2" class="chip hidden">
+              <Label id="cm_chip_lbl2" class="chip-label" text="{s:cm_chip_lbl2}" />
+              <Label id="cm_chip_val2" class="chip-value" text="{s:cm_chip_val2}" />
+              <Panel class="chip-caret" />
             </Button>
-            <Button id="cm_item3" class="item hidden">
-              <Panel class="item-text">
-                <Label id="cm_seg3_0" class="item-seg" text="{s:cm_seg3_0}" />
-                <Label id="cm_seg3_1" class="item-seg" text="{s:cm_seg3_1}" />
-                <Label id="cm_seg3_2" class="item-seg" text="{s:cm_seg3_2}" />
-                <Label id="cm_seg3_3" class="item-seg" text="{s:cm_seg3_3}" />
-                <Label id="cm_seg3_4" class="item-seg" text="{s:cm_seg3_4}" />
-                <Label id="cm_seg3_5" class="item-seg" text="{s:cm_seg3_5}" />
-                <Label id="cm_seg3_6" class="item-seg" text="{s:cm_seg3_6}" />
-                <Label id="cm_seg3_7" class="item-seg" text="{s:cm_seg3_7}" />
-                <Label id="cm_seg3_8" class="item-seg" text="{s:cm_seg3_8}" />
-                <Label id="cm_seg3_9" class="item-seg" text="{s:cm_seg3_9}" />
-                <Label id="cm_seg3_10" class="item-seg" text="{s:cm_seg3_10}" />
-                <Label id="cm_seg3_11" class="item-seg" text="{s:cm_seg3_11}" />
-                <Label id="cm_seg3_12" class="item-seg" text="{s:cm_seg3_12}" />
-                <Label id="cm_seg3_13" class="item-seg" text="{s:cm_seg3_13}" />
-                <Label id="cm_seg3_14" class="item-seg" text="{s:cm_seg3_14}" />
-                <Label id="cm_seg3_15" class="item-seg" text="{s:cm_seg3_15}" />
-                <Label id="cm_seg3_16" class="item-seg" text="{s:cm_seg3_16}" />
-                <Label id="cm_seg3_17" class="item-seg" text="{s:cm_seg3_17}" />
-                <Label id="cm_seg3_18" class="item-seg" text="{s:cm_seg3_18}" />
-                <Label id="cm_seg3_19" class="item-seg" text="{s:cm_seg3_19}" />
-                <Label id="cm_seg3_20" class="item-seg" text="{s:cm_seg3_20}" />
-                <Label id="cm_seg3_21" class="item-seg" text="{s:cm_seg3_21}" />
-                <Label id="cm_seg3_22" class="item-seg" text="{s:cm_seg3_22}" />
-                <Label id="cm_seg3_23" class="item-seg" text="{s:cm_seg3_23}" />
-                <Label id="cm_seg3_24" class="item-seg" text="{s:cm_seg3_24}" />
-                <Label id="cm_seg3_25" class="item-seg" text="{s:cm_seg3_25}" />
-                <Label id="cm_seg3_26" class="item-seg" text="{s:cm_seg3_26}" />
-              </Panel>
-              <Button id="cm_dec3" class="item-step">
-                <Label class="item-step-label step-minus" text="-" />
-                <Label class="item-step-label step-prev" text="&lt;" />
-              </Button>
-              <Label id="cm_val3" class="item-value" text="{s:cm_val3}" />
-              <Button id="cm_inc3" class="item-step">
-                <Label class="item-step-label step-plus" text="+" />
-                <Label class="item-step-label step-next" text="&gt;" />
-              </Button>
-              <Panel class="item-switch">
-                <Panel class="item-knob" />
-              </Panel>
+            <Button id="cm_chip3" class="chip hidden">
+              <Label id="cm_chip_lbl3" class="chip-label" text="{s:cm_chip_lbl3}" />
+              <Label id="cm_chip_val3" class="chip-value" text="{s:cm_chip_val3}" />
+              <Panel class="chip-caret" />
             </Button>
-            <Button id="cm_item4" class="item hidden">
-              <Panel class="item-text">
-                <Label id="cm_seg4_0" class="item-seg" text="{s:cm_seg4_0}" />
-                <Label id="cm_seg4_1" class="item-seg" text="{s:cm_seg4_1}" />
-                <Label id="cm_seg4_2" class="item-seg" text="{s:cm_seg4_2}" />
-                <Label id="cm_seg4_3" class="item-seg" text="{s:cm_seg4_3}" />
-                <Label id="cm_seg4_4" class="item-seg" text="{s:cm_seg4_4}" />
-                <Label id="cm_seg4_5" class="item-seg" text="{s:cm_seg4_5}" />
-                <Label id="cm_seg4_6" class="item-seg" text="{s:cm_seg4_6}" />
-                <Label id="cm_seg4_7" class="item-seg" text="{s:cm_seg4_7}" />
-                <Label id="cm_seg4_8" class="item-seg" text="{s:cm_seg4_8}" />
-                <Label id="cm_seg4_9" class="item-seg" text="{s:cm_seg4_9}" />
-                <Label id="cm_seg4_10" class="item-seg" text="{s:cm_seg4_10}" />
-                <Label id="cm_seg4_11" class="item-seg" text="{s:cm_seg4_11}" />
-                <Label id="cm_seg4_12" class="item-seg" text="{s:cm_seg4_12}" />
-                <Label id="cm_seg4_13" class="item-seg" text="{s:cm_seg4_13}" />
-                <Label id="cm_seg4_14" class="item-seg" text="{s:cm_seg4_14}" />
-                <Label id="cm_seg4_15" class="item-seg" text="{s:cm_seg4_15}" />
-                <Label id="cm_seg4_16" class="item-seg" text="{s:cm_seg4_16}" />
-                <Label id="cm_seg4_17" class="item-seg" text="{s:cm_seg4_17}" />
-                <Label id="cm_seg4_18" class="item-seg" text="{s:cm_seg4_18}" />
-                <Label id="cm_seg4_19" class="item-seg" text="{s:cm_seg4_19}" />
-                <Label id="cm_seg4_20" class="item-seg" text="{s:cm_seg4_20}" />
-                <Label id="cm_seg4_21" class="item-seg" text="{s:cm_seg4_21}" />
-                <Label id="cm_seg4_22" class="item-seg" text="{s:cm_seg4_22}" />
-                <Label id="cm_seg4_23" class="item-seg" text="{s:cm_seg4_23}" />
-                <Label id="cm_seg4_24" class="item-seg" text="{s:cm_seg4_24}" />
-                <Label id="cm_seg4_25" class="item-seg" text="{s:cm_seg4_25}" />
-                <Label id="cm_seg4_26" class="item-seg" text="{s:cm_seg4_26}" />
-              </Panel>
-              <Button id="cm_dec4" class="item-step">
-                <Label class="item-step-label step-minus" text="-" />
-                <Label class="item-step-label step-prev" text="&lt;" />
-              </Button>
-              <Label id="cm_val4" class="item-value" text="{s:cm_val4}" />
-              <Button id="cm_inc4" class="item-step">
-                <Label class="item-step-label step-plus" text="+" />
-                <Label class="item-step-label step-next" text="&gt;" />
-              </Button>
-              <Panel class="item-switch">
-                <Panel class="item-knob" />
-              </Panel>
+            <Button id="cm_chip4" class="chip hidden">
+              <Label id="cm_chip_lbl4" class="chip-label" text="{s:cm_chip_lbl4}" />
+              <Label id="cm_chip_val4" class="chip-value" text="{s:cm_chip_val4}" />
+              <Panel class="chip-caret" />
             </Button>
-            <Button id="cm_item5" class="item hidden">
-              <Panel class="item-text">
-                <Label id="cm_seg5_0" class="item-seg" text="{s:cm_seg5_0}" />
-                <Label id="cm_seg5_1" class="item-seg" text="{s:cm_seg5_1}" />
-                <Label id="cm_seg5_2" class="item-seg" text="{s:cm_seg5_2}" />
-                <Label id="cm_seg5_3" class="item-seg" text="{s:cm_seg5_3}" />
-                <Label id="cm_seg5_4" class="item-seg" text="{s:cm_seg5_4}" />
-                <Label id="cm_seg5_5" class="item-seg" text="{s:cm_seg5_5}" />
-                <Label id="cm_seg5_6" class="item-seg" text="{s:cm_seg5_6}" />
-                <Label id="cm_seg5_7" class="item-seg" text="{s:cm_seg5_7}" />
-                <Label id="cm_seg5_8" class="item-seg" text="{s:cm_seg5_8}" />
-                <Label id="cm_seg5_9" class="item-seg" text="{s:cm_seg5_9}" />
-                <Label id="cm_seg5_10" class="item-seg" text="{s:cm_seg5_10}" />
-                <Label id="cm_seg5_11" class="item-seg" text="{s:cm_seg5_11}" />
-                <Label id="cm_seg5_12" class="item-seg" text="{s:cm_seg5_12}" />
-                <Label id="cm_seg5_13" class="item-seg" text="{s:cm_seg5_13}" />
-                <Label id="cm_seg5_14" class="item-seg" text="{s:cm_seg5_14}" />
-                <Label id="cm_seg5_15" class="item-seg" text="{s:cm_seg5_15}" />
-                <Label id="cm_seg5_16" class="item-seg" text="{s:cm_seg5_16}" />
-                <Label id="cm_seg5_17" class="item-seg" text="{s:cm_seg5_17}" />
-                <Label id="cm_seg5_18" class="item-seg" text="{s:cm_seg5_18}" />
-                <Label id="cm_seg5_19" class="item-seg" text="{s:cm_seg5_19}" />
-                <Label id="cm_seg5_20" class="item-seg" text="{s:cm_seg5_20}" />
-                <Label id="cm_seg5_21" class="item-seg" text="{s:cm_seg5_21}" />
-                <Label id="cm_seg5_22" class="item-seg" text="{s:cm_seg5_22}" />
-                <Label id="cm_seg5_23" class="item-seg" text="{s:cm_seg5_23}" />
-                <Label id="cm_seg5_24" class="item-seg" text="{s:cm_seg5_24}" />
-                <Label id="cm_seg5_25" class="item-seg" text="{s:cm_seg5_25}" />
-                <Label id="cm_seg5_26" class="item-seg" text="{s:cm_seg5_26}" />
-              </Panel>
-              <Button id="cm_dec5" class="item-step">
-                <Label class="item-step-label step-minus" text="-" />
-                <Label class="item-step-label step-prev" text="&lt;" />
-              </Button>
-              <Label id="cm_val5" class="item-value" text="{s:cm_val5}" />
-              <Button id="cm_inc5" class="item-step">
-                <Label class="item-step-label step-plus" text="+" />
-                <Label class="item-step-label step-next" text="&gt;" />
-              </Button>
-              <Panel class="item-switch">
-                <Panel class="item-knob" />
-              </Panel>
+            <Button id="cm_chip5" class="chip hidden">
+              <Label id="cm_chip_lbl5" class="chip-label" text="{s:cm_chip_lbl5}" />
+              <Label id="cm_chip_val5" class="chip-value" text="{s:cm_chip_val5}" />
+              <Panel class="chip-caret" />
             </Button>
-            <Button id="cm_item6" class="item hidden">
-              <Panel class="item-text">
-                <Label id="cm_seg6_0" class="item-seg" text="{s:cm_seg6_0}" />
-                <Label id="cm_seg6_1" class="item-seg" text="{s:cm_seg6_1}" />
-                <Label id="cm_seg6_2" class="item-seg" text="{s:cm_seg6_2}" />
-                <Label id="cm_seg6_3" class="item-seg" text="{s:cm_seg6_3}" />
-                <Label id="cm_seg6_4" class="item-seg" text="{s:cm_seg6_4}" />
-                <Label id="cm_seg6_5" class="item-seg" text="{s:cm_seg6_5}" />
-                <Label id="cm_seg6_6" class="item-seg" text="{s:cm_seg6_6}" />
-                <Label id="cm_seg6_7" class="item-seg" text="{s:cm_seg6_7}" />
-                <Label id="cm_seg6_8" class="item-seg" text="{s:cm_seg6_8}" />
-                <Label id="cm_seg6_9" class="item-seg" text="{s:cm_seg6_9}" />
-                <Label id="cm_seg6_10" class="item-seg" text="{s:cm_seg6_10}" />
-                <Label id="cm_seg6_11" class="item-seg" text="{s:cm_seg6_11}" />
-                <Label id="cm_seg6_12" class="item-seg" text="{s:cm_seg6_12}" />
-                <Label id="cm_seg6_13" class="item-seg" text="{s:cm_seg6_13}" />
-                <Label id="cm_seg6_14" class="item-seg" text="{s:cm_seg6_14}" />
-                <Label id="cm_seg6_15" class="item-seg" text="{s:cm_seg6_15}" />
-                <Label id="cm_seg6_16" class="item-seg" text="{s:cm_seg6_16}" />
-                <Label id="cm_seg6_17" class="item-seg" text="{s:cm_seg6_17}" />
-                <Label id="cm_seg6_18" class="item-seg" text="{s:cm_seg6_18}" />
-                <Label id="cm_seg6_19" class="item-seg" text="{s:cm_seg6_19}" />
-                <Label id="cm_seg6_20" class="item-seg" text="{s:cm_seg6_20}" />
-                <Label id="cm_seg6_21" class="item-seg" text="{s:cm_seg6_21}" />
-                <Label id="cm_seg6_22" class="item-seg" text="{s:cm_seg6_22}" />
-                <Label id="cm_seg6_23" class="item-seg" text="{s:cm_seg6_23}" />
-                <Label id="cm_seg6_24" class="item-seg" text="{s:cm_seg6_24}" />
-                <Label id="cm_seg6_25" class="item-seg" text="{s:cm_seg6_25}" />
-                <Label id="cm_seg6_26" class="item-seg" text="{s:cm_seg6_26}" />
-              </Panel>
-              <Button id="cm_dec6" class="item-step">
-                <Label class="item-step-label step-minus" text="-" />
-                <Label class="item-step-label step-prev" text="&lt;" />
-              </Button>
-              <Label id="cm_val6" class="item-value" text="{s:cm_val6}" />
-              <Button id="cm_inc6" class="item-step">
-                <Label class="item-step-label step-plus" text="+" />
-                <Label class="item-step-label step-next" text="&gt;" />
-              </Button>
-              <Panel class="item-switch">
-                <Panel class="item-knob" />
-              </Panel>
-            </Button>
-            <Button id="cm_item7" class="item hidden">
-              <Panel class="item-text">
-                <Label id="cm_seg7_0" class="item-seg" text="{s:cm_seg7_0}" />
-                <Label id="cm_seg7_1" class="item-seg" text="{s:cm_seg7_1}" />
-                <Label id="cm_seg7_2" class="item-seg" text="{s:cm_seg7_2}" />
-                <Label id="cm_seg7_3" class="item-seg" text="{s:cm_seg7_3}" />
-                <Label id="cm_seg7_4" class="item-seg" text="{s:cm_seg7_4}" />
-                <Label id="cm_seg7_5" class="item-seg" text="{s:cm_seg7_5}" />
-                <Label id="cm_seg7_6" class="item-seg" text="{s:cm_seg7_6}" />
-                <Label id="cm_seg7_7" class="item-seg" text="{s:cm_seg7_7}" />
-                <Label id="cm_seg7_8" class="item-seg" text="{s:cm_seg7_8}" />
-                <Label id="cm_seg7_9" class="item-seg" text="{s:cm_seg7_9}" />
-                <Label id="cm_seg7_10" class="item-seg" text="{s:cm_seg7_10}" />
-                <Label id="cm_seg7_11" class="item-seg" text="{s:cm_seg7_11}" />
-                <Label id="cm_seg7_12" class="item-seg" text="{s:cm_seg7_12}" />
-                <Label id="cm_seg7_13" class="item-seg" text="{s:cm_seg7_13}" />
-                <Label id="cm_seg7_14" class="item-seg" text="{s:cm_seg7_14}" />
-                <Label id="cm_seg7_15" class="item-seg" text="{s:cm_seg7_15}" />
-                <Label id="cm_seg7_16" class="item-seg" text="{s:cm_seg7_16}" />
-                <Label id="cm_seg7_17" class="item-seg" text="{s:cm_seg7_17}" />
-                <Label id="cm_seg7_18" class="item-seg" text="{s:cm_seg7_18}" />
-                <Label id="cm_seg7_19" class="item-seg" text="{s:cm_seg7_19}" />
-                <Label id="cm_seg7_20" class="item-seg" text="{s:cm_seg7_20}" />
-                <Label id="cm_seg7_21" class="item-seg" text="{s:cm_seg7_21}" />
-                <Label id="cm_seg7_22" class="item-seg" text="{s:cm_seg7_22}" />
-                <Label id="cm_seg7_23" class="item-seg" text="{s:cm_seg7_23}" />
-                <Label id="cm_seg7_24" class="item-seg" text="{s:cm_seg7_24}" />
-                <Label id="cm_seg7_25" class="item-seg" text="{s:cm_seg7_25}" />
-                <Label id="cm_seg7_26" class="item-seg" text="{s:cm_seg7_26}" />
-              </Panel>
-              <Button id="cm_dec7" class="item-step">
-                <Label class="item-step-label step-minus" text="-" />
-                <Label class="item-step-label step-prev" text="&lt;" />
-              </Button>
-              <Label id="cm_val7" class="item-value" text="{s:cm_val7}" />
-              <Button id="cm_inc7" class="item-step">
-                <Label class="item-step-label step-plus" text="+" />
-                <Label class="item-step-label step-next" text="&gt;" />
-              </Button>
-              <Panel class="item-switch">
-                <Panel class="item-knob" />
-              </Panel>
-            </Button>
-            <Button id="cm_item8" class="item hidden">
-              <Panel class="item-text">
-                <Label id="cm_seg8_0" class="item-seg" text="{s:cm_seg8_0}" />
-                <Label id="cm_seg8_1" class="item-seg" text="{s:cm_seg8_1}" />
-                <Label id="cm_seg8_2" class="item-seg" text="{s:cm_seg8_2}" />
-                <Label id="cm_seg8_3" class="item-seg" text="{s:cm_seg8_3}" />
-                <Label id="cm_seg8_4" class="item-seg" text="{s:cm_seg8_4}" />
-                <Label id="cm_seg8_5" class="item-seg" text="{s:cm_seg8_5}" />
-                <Label id="cm_seg8_6" class="item-seg" text="{s:cm_seg8_6}" />
-                <Label id="cm_seg8_7" class="item-seg" text="{s:cm_seg8_7}" />
-                <Label id="cm_seg8_8" class="item-seg" text="{s:cm_seg8_8}" />
-                <Label id="cm_seg8_9" class="item-seg" text="{s:cm_seg8_9}" />
-                <Label id="cm_seg8_10" class="item-seg" text="{s:cm_seg8_10}" />
-                <Label id="cm_seg8_11" class="item-seg" text="{s:cm_seg8_11}" />
-                <Label id="cm_seg8_12" class="item-seg" text="{s:cm_seg8_12}" />
-                <Label id="cm_seg8_13" class="item-seg" text="{s:cm_seg8_13}" />
-                <Label id="cm_seg8_14" class="item-seg" text="{s:cm_seg8_14}" />
-                <Label id="cm_seg8_15" class="item-seg" text="{s:cm_seg8_15}" />
-                <Label id="cm_seg8_16" class="item-seg" text="{s:cm_seg8_16}" />
-                <Label id="cm_seg8_17" class="item-seg" text="{s:cm_seg8_17}" />
-                <Label id="cm_seg8_18" class="item-seg" text="{s:cm_seg8_18}" />
-                <Label id="cm_seg8_19" class="item-seg" text="{s:cm_seg8_19}" />
-                <Label id="cm_seg8_20" class="item-seg" text="{s:cm_seg8_20}" />
-                <Label id="cm_seg8_21" class="item-seg" text="{s:cm_seg8_21}" />
-                <Label id="cm_seg8_22" class="item-seg" text="{s:cm_seg8_22}" />
-                <Label id="cm_seg8_23" class="item-seg" text="{s:cm_seg8_23}" />
-                <Label id="cm_seg8_24" class="item-seg" text="{s:cm_seg8_24}" />
-                <Label id="cm_seg8_25" class="item-seg" text="{s:cm_seg8_25}" />
-                <Label id="cm_seg8_26" class="item-seg" text="{s:cm_seg8_26}" />
-              </Panel>
-              <Button id="cm_dec8" class="item-step">
-                <Label class="item-step-label step-minus" text="-" />
-                <Label class="item-step-label step-prev" text="&lt;" />
-              </Button>
-              <Label id="cm_val8" class="item-value" text="{s:cm_val8}" />
-              <Button id="cm_inc8" class="item-step">
-                <Label class="item-step-label step-plus" text="+" />
-                <Label class="item-step-label step-next" text="&gt;" />
-              </Button>
-              <Panel class="item-switch">
-                <Panel class="item-knob" />
-              </Panel>
-            </Button>
-            <Button id="cm_item9" class="item hidden">
-              <Panel class="item-text">
-                <Label id="cm_seg9_0" class="item-seg" text="{s:cm_seg9_0}" />
-                <Label id="cm_seg9_1" class="item-seg" text="{s:cm_seg9_1}" />
-                <Label id="cm_seg9_2" class="item-seg" text="{s:cm_seg9_2}" />
-                <Label id="cm_seg9_3" class="item-seg" text="{s:cm_seg9_3}" />
-                <Label id="cm_seg9_4" class="item-seg" text="{s:cm_seg9_4}" />
-                <Label id="cm_seg9_5" class="item-seg" text="{s:cm_seg9_5}" />
-                <Label id="cm_seg9_6" class="item-seg" text="{s:cm_seg9_6}" />
-                <Label id="cm_seg9_7" class="item-seg" text="{s:cm_seg9_7}" />
-                <Label id="cm_seg9_8" class="item-seg" text="{s:cm_seg9_8}" />
-                <Label id="cm_seg9_9" class="item-seg" text="{s:cm_seg9_9}" />
-                <Label id="cm_seg9_10" class="item-seg" text="{s:cm_seg9_10}" />
-                <Label id="cm_seg9_11" class="item-seg" text="{s:cm_seg9_11}" />
-                <Label id="cm_seg9_12" class="item-seg" text="{s:cm_seg9_12}" />
-                <Label id="cm_seg9_13" class="item-seg" text="{s:cm_seg9_13}" />
-                <Label id="cm_seg9_14" class="item-seg" text="{s:cm_seg9_14}" />
-                <Label id="cm_seg9_15" class="item-seg" text="{s:cm_seg9_15}" />
-                <Label id="cm_seg9_16" class="item-seg" text="{s:cm_seg9_16}" />
-                <Label id="cm_seg9_17" class="item-seg" text="{s:cm_seg9_17}" />
-                <Label id="cm_seg9_18" class="item-seg" text="{s:cm_seg9_18}" />
-                <Label id="cm_seg9_19" class="item-seg" text="{s:cm_seg9_19}" />
-                <Label id="cm_seg9_20" class="item-seg" text="{s:cm_seg9_20}" />
-                <Label id="cm_seg9_21" class="item-seg" text="{s:cm_seg9_21}" />
-                <Label id="cm_seg9_22" class="item-seg" text="{s:cm_seg9_22}" />
-                <Label id="cm_seg9_23" class="item-seg" text="{s:cm_seg9_23}" />
-                <Label id="cm_seg9_24" class="item-seg" text="{s:cm_seg9_24}" />
-                <Label id="cm_seg9_25" class="item-seg" text="{s:cm_seg9_25}" />
-                <Label id="cm_seg9_26" class="item-seg" text="{s:cm_seg9_26}" />
-              </Panel>
-              <Button id="cm_dec9" class="item-step">
-                <Label class="item-step-label step-minus" text="-" />
-                <Label class="item-step-label step-prev" text="&lt;" />
-              </Button>
-              <Label id="cm_val9" class="item-value" text="{s:cm_val9}" />
-              <Button id="cm_inc9" class="item-step">
-                <Label class="item-step-label step-plus" text="+" />
-                <Label class="item-step-label step-next" text="&gt;" />
-              </Button>
-              <Panel class="item-switch">
-                <Panel class="item-knob" />
-              </Panel>
-            </Button>
-            <Button id="cm_item10" class="item hidden">
-              <Panel class="item-text">
-                <Label id="cm_seg10_0" class="item-seg" text="{s:cm_seg10_0}" />
-                <Label id="cm_seg10_1" class="item-seg" text="{s:cm_seg10_1}" />
-                <Label id="cm_seg10_2" class="item-seg" text="{s:cm_seg10_2}" />
-                <Label id="cm_seg10_3" class="item-seg" text="{s:cm_seg10_3}" />
-                <Label id="cm_seg10_4" class="item-seg" text="{s:cm_seg10_4}" />
-                <Label id="cm_seg10_5" class="item-seg" text="{s:cm_seg10_5}" />
-                <Label id="cm_seg10_6" class="item-seg" text="{s:cm_seg10_6}" />
-                <Label id="cm_seg10_7" class="item-seg" text="{s:cm_seg10_7}" />
-                <Label id="cm_seg10_8" class="item-seg" text="{s:cm_seg10_8}" />
-                <Label id="cm_seg10_9" class="item-seg" text="{s:cm_seg10_9}" />
-                <Label id="cm_seg10_10" class="item-seg" text="{s:cm_seg10_10}" />
-                <Label id="cm_seg10_11" class="item-seg" text="{s:cm_seg10_11}" />
-                <Label id="cm_seg10_12" class="item-seg" text="{s:cm_seg10_12}" />
-                <Label id="cm_seg10_13" class="item-seg" text="{s:cm_seg10_13}" />
-                <Label id="cm_seg10_14" class="item-seg" text="{s:cm_seg10_14}" />
-                <Label id="cm_seg10_15" class="item-seg" text="{s:cm_seg10_15}" />
-                <Label id="cm_seg10_16" class="item-seg" text="{s:cm_seg10_16}" />
-                <Label id="cm_seg10_17" class="item-seg" text="{s:cm_seg10_17}" />
-                <Label id="cm_seg10_18" class="item-seg" text="{s:cm_seg10_18}" />
-                <Label id="cm_seg10_19" class="item-seg" text="{s:cm_seg10_19}" />
-                <Label id="cm_seg10_20" class="item-seg" text="{s:cm_seg10_20}" />
-                <Label id="cm_seg10_21" class="item-seg" text="{s:cm_seg10_21}" />
-                <Label id="cm_seg10_22" class="item-seg" text="{s:cm_seg10_22}" />
-                <Label id="cm_seg10_23" class="item-seg" text="{s:cm_seg10_23}" />
-                <Label id="cm_seg10_24" class="item-seg" text="{s:cm_seg10_24}" />
-                <Label id="cm_seg10_25" class="item-seg" text="{s:cm_seg10_25}" />
-                <Label id="cm_seg10_26" class="item-seg" text="{s:cm_seg10_26}" />
-              </Panel>
-              <Button id="cm_dec10" class="item-step">
-                <Label class="item-step-label step-minus" text="-" />
-                <Label class="item-step-label step-prev" text="&lt;" />
-              </Button>
-              <Label id="cm_val10" class="item-value" text="{s:cm_val10}" />
-              <Button id="cm_inc10" class="item-step">
-                <Label class="item-step-label step-plus" text="+" />
-                <Label class="item-step-label step-next" text="&gt;" />
-              </Button>
-              <Panel class="item-switch">
-                <Panel class="item-knob" />
-              </Panel>
-            </Button>
-            <Button id="cm_item11" class="item hidden">
-              <Panel class="item-text">
-                <Label id="cm_seg11_0" class="item-seg" text="{s:cm_seg11_0}" />
-                <Label id="cm_seg11_1" class="item-seg" text="{s:cm_seg11_1}" />
-                <Label id="cm_seg11_2" class="item-seg" text="{s:cm_seg11_2}" />
-                <Label id="cm_seg11_3" class="item-seg" text="{s:cm_seg11_3}" />
-                <Label id="cm_seg11_4" class="item-seg" text="{s:cm_seg11_4}" />
-                <Label id="cm_seg11_5" class="item-seg" text="{s:cm_seg11_5}" />
-                <Label id="cm_seg11_6" class="item-seg" text="{s:cm_seg11_6}" />
-                <Label id="cm_seg11_7" class="item-seg" text="{s:cm_seg11_7}" />
-                <Label id="cm_seg11_8" class="item-seg" text="{s:cm_seg11_8}" />
-                <Label id="cm_seg11_9" class="item-seg" text="{s:cm_seg11_9}" />
-                <Label id="cm_seg11_10" class="item-seg" text="{s:cm_seg11_10}" />
-                <Label id="cm_seg11_11" class="item-seg" text="{s:cm_seg11_11}" />
-                <Label id="cm_seg11_12" class="item-seg" text="{s:cm_seg11_12}" />
-                <Label id="cm_seg11_13" class="item-seg" text="{s:cm_seg11_13}" />
-                <Label id="cm_seg11_14" class="item-seg" text="{s:cm_seg11_14}" />
-                <Label id="cm_seg11_15" class="item-seg" text="{s:cm_seg11_15}" />
-                <Label id="cm_seg11_16" class="item-seg" text="{s:cm_seg11_16}" />
-                <Label id="cm_seg11_17" class="item-seg" text="{s:cm_seg11_17}" />
-                <Label id="cm_seg11_18" class="item-seg" text="{s:cm_seg11_18}" />
-                <Label id="cm_seg11_19" class="item-seg" text="{s:cm_seg11_19}" />
-                <Label id="cm_seg11_20" class="item-seg" text="{s:cm_seg11_20}" />
-                <Label id="cm_seg11_21" class="item-seg" text="{s:cm_seg11_21}" />
-                <Label id="cm_seg11_22" class="item-seg" text="{s:cm_seg11_22}" />
-                <Label id="cm_seg11_23" class="item-seg" text="{s:cm_seg11_23}" />
-                <Label id="cm_seg11_24" class="item-seg" text="{s:cm_seg11_24}" />
-                <Label id="cm_seg11_25" class="item-seg" text="{s:cm_seg11_25}" />
-                <Label id="cm_seg11_26" class="item-seg" text="{s:cm_seg11_26}" />
-              </Panel>
-              <Button id="cm_dec11" class="item-step">
-                <Label class="item-step-label step-minus" text="-" />
-                <Label class="item-step-label step-prev" text="&lt;" />
-              </Button>
-              <Label id="cm_val11" class="item-value" text="{s:cm_val11}" />
-              <Button id="cm_inc11" class="item-step">
-                <Label class="item-step-label step-plus" text="+" />
-                <Label class="item-step-label step-next" text="&gt;" />
-              </Button>
-              <Panel class="item-switch">
-                <Panel class="item-knob" />
-              </Panel>
-            </Button>
-            <Button id="cm_item12" class="item hidden">
-              <Panel class="item-text">
-                <Label id="cm_seg12_0" class="item-seg" text="{s:cm_seg12_0}" />
-                <Label id="cm_seg12_1" class="item-seg" text="{s:cm_seg12_1}" />
-                <Label id="cm_seg12_2" class="item-seg" text="{s:cm_seg12_2}" />
-                <Label id="cm_seg12_3" class="item-seg" text="{s:cm_seg12_3}" />
-                <Label id="cm_seg12_4" class="item-seg" text="{s:cm_seg12_4}" />
-                <Label id="cm_seg12_5" class="item-seg" text="{s:cm_seg12_5}" />
-                <Label id="cm_seg12_6" class="item-seg" text="{s:cm_seg12_6}" />
-                <Label id="cm_seg12_7" class="item-seg" text="{s:cm_seg12_7}" />
-                <Label id="cm_seg12_8" class="item-seg" text="{s:cm_seg12_8}" />
-                <Label id="cm_seg12_9" class="item-seg" text="{s:cm_seg12_9}" />
-                <Label id="cm_seg12_10" class="item-seg" text="{s:cm_seg12_10}" />
-                <Label id="cm_seg12_11" class="item-seg" text="{s:cm_seg12_11}" />
-                <Label id="cm_seg12_12" class="item-seg" text="{s:cm_seg12_12}" />
-                <Label id="cm_seg12_13" class="item-seg" text="{s:cm_seg12_13}" />
-                <Label id="cm_seg12_14" class="item-seg" text="{s:cm_seg12_14}" />
-                <Label id="cm_seg12_15" class="item-seg" text="{s:cm_seg12_15}" />
-                <Label id="cm_seg12_16" class="item-seg" text="{s:cm_seg12_16}" />
-                <Label id="cm_seg12_17" class="item-seg" text="{s:cm_seg12_17}" />
-                <Label id="cm_seg12_18" class="item-seg" text="{s:cm_seg12_18}" />
-                <Label id="cm_seg12_19" class="item-seg" text="{s:cm_seg12_19}" />
-                <Label id="cm_seg12_20" class="item-seg" text="{s:cm_seg12_20}" />
-                <Label id="cm_seg12_21" class="item-seg" text="{s:cm_seg12_21}" />
-                <Label id="cm_seg12_22" class="item-seg" text="{s:cm_seg12_22}" />
-                <Label id="cm_seg12_23" class="item-seg" text="{s:cm_seg12_23}" />
-                <Label id="cm_seg12_24" class="item-seg" text="{s:cm_seg12_24}" />
-                <Label id="cm_seg12_25" class="item-seg" text="{s:cm_seg12_25}" />
-                <Label id="cm_seg12_26" class="item-seg" text="{s:cm_seg12_26}" />
-              </Panel>
-              <Button id="cm_dec12" class="item-step">
-                <Label class="item-step-label step-minus" text="-" />
-                <Label class="item-step-label step-prev" text="&lt;" />
-              </Button>
-              <Label id="cm_val12" class="item-value" text="{s:cm_val12}" />
-              <Button id="cm_inc12" class="item-step">
-                <Label class="item-step-label step-plus" text="+" />
-                <Label class="item-step-label step-next" text="&gt;" />
-              </Button>
-              <Panel class="item-switch">
-                <Panel class="item-knob" />
-              </Panel>
-            </Button>
-            <Button id="cm_item13" class="item hidden">
-              <Panel class="item-text">
-                <Label id="cm_seg13_0" class="item-seg" text="{s:cm_seg13_0}" />
-                <Label id="cm_seg13_1" class="item-seg" text="{s:cm_seg13_1}" />
-                <Label id="cm_seg13_2" class="item-seg" text="{s:cm_seg13_2}" />
-                <Label id="cm_seg13_3" class="item-seg" text="{s:cm_seg13_3}" />
-                <Label id="cm_seg13_4" class="item-seg" text="{s:cm_seg13_4}" />
-                <Label id="cm_seg13_5" class="item-seg" text="{s:cm_seg13_5}" />
-                <Label id="cm_seg13_6" class="item-seg" text="{s:cm_seg13_6}" />
-                <Label id="cm_seg13_7" class="item-seg" text="{s:cm_seg13_7}" />
-                <Label id="cm_seg13_8" class="item-seg" text="{s:cm_seg13_8}" />
-                <Label id="cm_seg13_9" class="item-seg" text="{s:cm_seg13_9}" />
-                <Label id="cm_seg13_10" class="item-seg" text="{s:cm_seg13_10}" />
-                <Label id="cm_seg13_11" class="item-seg" text="{s:cm_seg13_11}" />
-                <Label id="cm_seg13_12" class="item-seg" text="{s:cm_seg13_12}" />
-                <Label id="cm_seg13_13" class="item-seg" text="{s:cm_seg13_13}" />
-                <Label id="cm_seg13_14" class="item-seg" text="{s:cm_seg13_14}" />
-                <Label id="cm_seg13_15" class="item-seg" text="{s:cm_seg13_15}" />
-                <Label id="cm_seg13_16" class="item-seg" text="{s:cm_seg13_16}" />
-                <Label id="cm_seg13_17" class="item-seg" text="{s:cm_seg13_17}" />
-                <Label id="cm_seg13_18" class="item-seg" text="{s:cm_seg13_18}" />
-                <Label id="cm_seg13_19" class="item-seg" text="{s:cm_seg13_19}" />
-                <Label id="cm_seg13_20" class="item-seg" text="{s:cm_seg13_20}" />
-                <Label id="cm_seg13_21" class="item-seg" text="{s:cm_seg13_21}" />
-                <Label id="cm_seg13_22" class="item-seg" text="{s:cm_seg13_22}" />
-                <Label id="cm_seg13_23" class="item-seg" text="{s:cm_seg13_23}" />
-                <Label id="cm_seg13_24" class="item-seg" text="{s:cm_seg13_24}" />
-                <Label id="cm_seg13_25" class="item-seg" text="{s:cm_seg13_25}" />
-                <Label id="cm_seg13_26" class="item-seg" text="{s:cm_seg13_26}" />
-              </Panel>
-              <Button id="cm_dec13" class="item-step">
-                <Label class="item-step-label step-minus" text="-" />
-                <Label class="item-step-label step-prev" text="&lt;" />
-              </Button>
-              <Label id="cm_val13" class="item-value" text="{s:cm_val13}" />
-              <Button id="cm_inc13" class="item-step">
-                <Label class="item-step-label step-plus" text="+" />
-                <Label class="item-step-label step-next" text="&gt;" />
-              </Button>
-              <Panel class="item-switch">
-                <Panel class="item-knob" />
-              </Panel>
-            </Button>
-            <Button id="cm_item14" class="item hidden">
-              <Panel class="item-text">
-                <Label id="cm_seg14_0" class="item-seg" text="{s:cm_seg14_0}" />
-                <Label id="cm_seg14_1" class="item-seg" text="{s:cm_seg14_1}" />
-                <Label id="cm_seg14_2" class="item-seg" text="{s:cm_seg14_2}" />
-                <Label id="cm_seg14_3" class="item-seg" text="{s:cm_seg14_3}" />
-                <Label id="cm_seg14_4" class="item-seg" text="{s:cm_seg14_4}" />
-                <Label id="cm_seg14_5" class="item-seg" text="{s:cm_seg14_5}" />
-                <Label id="cm_seg14_6" class="item-seg" text="{s:cm_seg14_6}" />
-                <Label id="cm_seg14_7" class="item-seg" text="{s:cm_seg14_7}" />
-                <Label id="cm_seg14_8" class="item-seg" text="{s:cm_seg14_8}" />
-                <Label id="cm_seg14_9" class="item-seg" text="{s:cm_seg14_9}" />
-                <Label id="cm_seg14_10" class="item-seg" text="{s:cm_seg14_10}" />
-                <Label id="cm_seg14_11" class="item-seg" text="{s:cm_seg14_11}" />
-                <Label id="cm_seg14_12" class="item-seg" text="{s:cm_seg14_12}" />
-                <Label id="cm_seg14_13" class="item-seg" text="{s:cm_seg14_13}" />
-                <Label id="cm_seg14_14" class="item-seg" text="{s:cm_seg14_14}" />
-                <Label id="cm_seg14_15" class="item-seg" text="{s:cm_seg14_15}" />
-                <Label id="cm_seg14_16" class="item-seg" text="{s:cm_seg14_16}" />
-                <Label id="cm_seg14_17" class="item-seg" text="{s:cm_seg14_17}" />
-                <Label id="cm_seg14_18" class="item-seg" text="{s:cm_seg14_18}" />
-                <Label id="cm_seg14_19" class="item-seg" text="{s:cm_seg14_19}" />
-                <Label id="cm_seg14_20" class="item-seg" text="{s:cm_seg14_20}" />
-                <Label id="cm_seg14_21" class="item-seg" text="{s:cm_seg14_21}" />
-                <Label id="cm_seg14_22" class="item-seg" text="{s:cm_seg14_22}" />
-                <Label id="cm_seg14_23" class="item-seg" text="{s:cm_seg14_23}" />
-                <Label id="cm_seg14_24" class="item-seg" text="{s:cm_seg14_24}" />
-                <Label id="cm_seg14_25" class="item-seg" text="{s:cm_seg14_25}" />
-                <Label id="cm_seg14_26" class="item-seg" text="{s:cm_seg14_26}" />
-              </Panel>
-              <Button id="cm_dec14" class="item-step">
-                <Label class="item-step-label step-minus" text="-" />
-                <Label class="item-step-label step-prev" text="&lt;" />
-              </Button>
-              <Label id="cm_val14" class="item-value" text="{s:cm_val14}" />
-              <Button id="cm_inc14" class="item-step">
-                <Label class="item-step-label step-plus" text="+" />
-                <Label class="item-step-label step-next" text="&gt;" />
-              </Button>
-              <Panel class="item-switch">
-                <Panel class="item-knob" />
-              </Panel>
-            </Button>
-            <Button id="cm_item15" class="item hidden">
-              <Panel class="item-text">
-                <Label id="cm_seg15_0" class="item-seg" text="{s:cm_seg15_0}" />
-                <Label id="cm_seg15_1" class="item-seg" text="{s:cm_seg15_1}" />
-                <Label id="cm_seg15_2" class="item-seg" text="{s:cm_seg15_2}" />
-                <Label id="cm_seg15_3" class="item-seg" text="{s:cm_seg15_3}" />
-                <Label id="cm_seg15_4" class="item-seg" text="{s:cm_seg15_4}" />
-                <Label id="cm_seg15_5" class="item-seg" text="{s:cm_seg15_5}" />
-                <Label id="cm_seg15_6" class="item-seg" text="{s:cm_seg15_6}" />
-                <Label id="cm_seg15_7" class="item-seg" text="{s:cm_seg15_7}" />
-                <Label id="cm_seg15_8" class="item-seg" text="{s:cm_seg15_8}" />
-                <Label id="cm_seg15_9" class="item-seg" text="{s:cm_seg15_9}" />
-                <Label id="cm_seg15_10" class="item-seg" text="{s:cm_seg15_10}" />
-                <Label id="cm_seg15_11" class="item-seg" text="{s:cm_seg15_11}" />
-                <Label id="cm_seg15_12" class="item-seg" text="{s:cm_seg15_12}" />
-                <Label id="cm_seg15_13" class="item-seg" text="{s:cm_seg15_13}" />
-                <Label id="cm_seg15_14" class="item-seg" text="{s:cm_seg15_14}" />
-                <Label id="cm_seg15_15" class="item-seg" text="{s:cm_seg15_15}" />
-                <Label id="cm_seg15_16" class="item-seg" text="{s:cm_seg15_16}" />
-                <Label id="cm_seg15_17" class="item-seg" text="{s:cm_seg15_17}" />
-                <Label id="cm_seg15_18" class="item-seg" text="{s:cm_seg15_18}" />
-                <Label id="cm_seg15_19" class="item-seg" text="{s:cm_seg15_19}" />
-                <Label id="cm_seg15_20" class="item-seg" text="{s:cm_seg15_20}" />
-                <Label id="cm_seg15_21" class="item-seg" text="{s:cm_seg15_21}" />
-                <Label id="cm_seg15_22" class="item-seg" text="{s:cm_seg15_22}" />
-                <Label id="cm_seg15_23" class="item-seg" text="{s:cm_seg15_23}" />
-                <Label id="cm_seg15_24" class="item-seg" text="{s:cm_seg15_24}" />
-                <Label id="cm_seg15_25" class="item-seg" text="{s:cm_seg15_25}" />
-                <Label id="cm_seg15_26" class="item-seg" text="{s:cm_seg15_26}" />
-              </Panel>
-              <Button id="cm_dec15" class="item-step">
-                <Label class="item-step-label step-minus" text="-" />
-                <Label class="item-step-label step-prev" text="&lt;" />
-              </Button>
-              <Label id="cm_val15" class="item-value" text="{s:cm_val15}" />
-              <Button id="cm_inc15" class="item-step">
-                <Label class="item-step-label step-plus" text="+" />
-                <Label class="item-step-label step-next" text="&gt;" />
-              </Button>
-              <Panel class="item-switch">
-                <Panel class="item-knob" />
-              </Panel>
-            </Button>
-            <Button id="cm_item16" class="item hidden">
-              <Panel class="item-text">
-                <Label id="cm_seg16_0" class="item-seg" text="{s:cm_seg16_0}" />
-                <Label id="cm_seg16_1" class="item-seg" text="{s:cm_seg16_1}" />
-                <Label id="cm_seg16_2" class="item-seg" text="{s:cm_seg16_2}" />
-                <Label id="cm_seg16_3" class="item-seg" text="{s:cm_seg16_3}" />
-                <Label id="cm_seg16_4" class="item-seg" text="{s:cm_seg16_4}" />
-                <Label id="cm_seg16_5" class="item-seg" text="{s:cm_seg16_5}" />
-                <Label id="cm_seg16_6" class="item-seg" text="{s:cm_seg16_6}" />
-                <Label id="cm_seg16_7" class="item-seg" text="{s:cm_seg16_7}" />
-                <Label id="cm_seg16_8" class="item-seg" text="{s:cm_seg16_8}" />
-                <Label id="cm_seg16_9" class="item-seg" text="{s:cm_seg16_9}" />
-                <Label id="cm_seg16_10" class="item-seg" text="{s:cm_seg16_10}" />
-                <Label id="cm_seg16_11" class="item-seg" text="{s:cm_seg16_11}" />
-                <Label id="cm_seg16_12" class="item-seg" text="{s:cm_seg16_12}" />
-                <Label id="cm_seg16_13" class="item-seg" text="{s:cm_seg16_13}" />
-                <Label id="cm_seg16_14" class="item-seg" text="{s:cm_seg16_14}" />
-                <Label id="cm_seg16_15" class="item-seg" text="{s:cm_seg16_15}" />
-                <Label id="cm_seg16_16" class="item-seg" text="{s:cm_seg16_16}" />
-                <Label id="cm_seg16_17" class="item-seg" text="{s:cm_seg16_17}" />
-                <Label id="cm_seg16_18" class="item-seg" text="{s:cm_seg16_18}" />
-                <Label id="cm_seg16_19" class="item-seg" text="{s:cm_seg16_19}" />
-                <Label id="cm_seg16_20" class="item-seg" text="{s:cm_seg16_20}" />
-                <Label id="cm_seg16_21" class="item-seg" text="{s:cm_seg16_21}" />
-                <Label id="cm_seg16_22" class="item-seg" text="{s:cm_seg16_22}" />
-                <Label id="cm_seg16_23" class="item-seg" text="{s:cm_seg16_23}" />
-                <Label id="cm_seg16_24" class="item-seg" text="{s:cm_seg16_24}" />
-                <Label id="cm_seg16_25" class="item-seg" text="{s:cm_seg16_25}" />
-                <Label id="cm_seg16_26" class="item-seg" text="{s:cm_seg16_26}" />
-              </Panel>
-              <Button id="cm_dec16" class="item-step">
-                <Label class="item-step-label step-minus" text="-" />
-                <Label class="item-step-label step-prev" text="&lt;" />
-              </Button>
-              <Label id="cm_val16" class="item-value" text="{s:cm_val16}" />
-              <Button id="cm_inc16" class="item-step">
-                <Label class="item-step-label step-plus" text="+" />
-                <Label class="item-step-label step-next" text="&gt;" />
-              </Button>
-              <Panel class="item-switch">
-                <Panel class="item-knob" />
-              </Panel>
-            </Button>
-            <Button id="cm_item17" class="item hidden">
-              <Panel class="item-text">
-                <Label id="cm_seg17_0" class="item-seg" text="{s:cm_seg17_0}" />
-                <Label id="cm_seg17_1" class="item-seg" text="{s:cm_seg17_1}" />
-                <Label id="cm_seg17_2" class="item-seg" text="{s:cm_seg17_2}" />
-                <Label id="cm_seg17_3" class="item-seg" text="{s:cm_seg17_3}" />
-                <Label id="cm_seg17_4" class="item-seg" text="{s:cm_seg17_4}" />
-                <Label id="cm_seg17_5" class="item-seg" text="{s:cm_seg17_5}" />
-                <Label id="cm_seg17_6" class="item-seg" text="{s:cm_seg17_6}" />
-                <Label id="cm_seg17_7" class="item-seg" text="{s:cm_seg17_7}" />
-                <Label id="cm_seg17_8" class="item-seg" text="{s:cm_seg17_8}" />
-                <Label id="cm_seg17_9" class="item-seg" text="{s:cm_seg17_9}" />
-                <Label id="cm_seg17_10" class="item-seg" text="{s:cm_seg17_10}" />
-                <Label id="cm_seg17_11" class="item-seg" text="{s:cm_seg17_11}" />
-                <Label id="cm_seg17_12" class="item-seg" text="{s:cm_seg17_12}" />
-                <Label id="cm_seg17_13" class="item-seg" text="{s:cm_seg17_13}" />
-                <Label id="cm_seg17_14" class="item-seg" text="{s:cm_seg17_14}" />
-                <Label id="cm_seg17_15" class="item-seg" text="{s:cm_seg17_15}" />
-                <Label id="cm_seg17_16" class="item-seg" text="{s:cm_seg17_16}" />
-                <Label id="cm_seg17_17" class="item-seg" text="{s:cm_seg17_17}" />
-                <Label id="cm_seg17_18" class="item-seg" text="{s:cm_seg17_18}" />
-                <Label id="cm_seg17_19" class="item-seg" text="{s:cm_seg17_19}" />
-                <Label id="cm_seg17_20" class="item-seg" text="{s:cm_seg17_20}" />
-                <Label id="cm_seg17_21" class="item-seg" text="{s:cm_seg17_21}" />
-                <Label id="cm_seg17_22" class="item-seg" text="{s:cm_seg17_22}" />
-                <Label id="cm_seg17_23" class="item-seg" text="{s:cm_seg17_23}" />
-                <Label id="cm_seg17_24" class="item-seg" text="{s:cm_seg17_24}" />
-                <Label id="cm_seg17_25" class="item-seg" text="{s:cm_seg17_25}" />
-                <Label id="cm_seg17_26" class="item-seg" text="{s:cm_seg17_26}" />
-              </Panel>
-              <Button id="cm_dec17" class="item-step">
-                <Label class="item-step-label step-minus" text="-" />
-                <Label class="item-step-label step-prev" text="&lt;" />
-              </Button>
-              <Label id="cm_val17" class="item-value" text="{s:cm_val17}" />
-              <Button id="cm_inc17" class="item-step">
-                <Label class="item-step-label step-plus" text="+" />
-                <Label class="item-step-label step-next" text="&gt;" />
-              </Button>
-              <Panel class="item-switch">
-                <Panel class="item-knob" />
-              </Panel>
-            </Button>
-            <Button id="cm_item18" class="item hidden">
-              <Panel class="item-text">
-                <Label id="cm_seg18_0" class="item-seg" text="{s:cm_seg18_0}" />
-                <Label id="cm_seg18_1" class="item-seg" text="{s:cm_seg18_1}" />
-                <Label id="cm_seg18_2" class="item-seg" text="{s:cm_seg18_2}" />
-                <Label id="cm_seg18_3" class="item-seg" text="{s:cm_seg18_3}" />
-                <Label id="cm_seg18_4" class="item-seg" text="{s:cm_seg18_4}" />
-                <Label id="cm_seg18_5" class="item-seg" text="{s:cm_seg18_5}" />
-                <Label id="cm_seg18_6" class="item-seg" text="{s:cm_seg18_6}" />
-                <Label id="cm_seg18_7" class="item-seg" text="{s:cm_seg18_7}" />
-                <Label id="cm_seg18_8" class="item-seg" text="{s:cm_seg18_8}" />
-                <Label id="cm_seg18_9" class="item-seg" text="{s:cm_seg18_9}" />
-                <Label id="cm_seg18_10" class="item-seg" text="{s:cm_seg18_10}" />
-                <Label id="cm_seg18_11" class="item-seg" text="{s:cm_seg18_11}" />
-                <Label id="cm_seg18_12" class="item-seg" text="{s:cm_seg18_12}" />
-                <Label id="cm_seg18_13" class="item-seg" text="{s:cm_seg18_13}" />
-                <Label id="cm_seg18_14" class="item-seg" text="{s:cm_seg18_14}" />
-                <Label id="cm_seg18_15" class="item-seg" text="{s:cm_seg18_15}" />
-                <Label id="cm_seg18_16" class="item-seg" text="{s:cm_seg18_16}" />
-                <Label id="cm_seg18_17" class="item-seg" text="{s:cm_seg18_17}" />
-                <Label id="cm_seg18_18" class="item-seg" text="{s:cm_seg18_18}" />
-                <Label id="cm_seg18_19" class="item-seg" text="{s:cm_seg18_19}" />
-                <Label id="cm_seg18_20" class="item-seg" text="{s:cm_seg18_20}" />
-                <Label id="cm_seg18_21" class="item-seg" text="{s:cm_seg18_21}" />
-                <Label id="cm_seg18_22" class="item-seg" text="{s:cm_seg18_22}" />
-                <Label id="cm_seg18_23" class="item-seg" text="{s:cm_seg18_23}" />
-                <Label id="cm_seg18_24" class="item-seg" text="{s:cm_seg18_24}" />
-                <Label id="cm_seg18_25" class="item-seg" text="{s:cm_seg18_25}" />
-                <Label id="cm_seg18_26" class="item-seg" text="{s:cm_seg18_26}" />
-              </Panel>
-              <Button id="cm_dec18" class="item-step">
-                <Label class="item-step-label step-minus" text="-" />
-                <Label class="item-step-label step-prev" text="&lt;" />
-              </Button>
-              <Label id="cm_val18" class="item-value" text="{s:cm_val18}" />
-              <Button id="cm_inc18" class="item-step">
-                <Label class="item-step-label step-plus" text="+" />
-                <Label class="item-step-label step-next" text="&gt;" />
-              </Button>
-              <Panel class="item-switch">
-                <Panel class="item-knob" />
-              </Panel>
-            </Button>
-            <Button id="cm_item19" class="item hidden">
-              <Panel class="item-text">
-                <Label id="cm_seg19_0" class="item-seg" text="{s:cm_seg19_0}" />
-                <Label id="cm_seg19_1" class="item-seg" text="{s:cm_seg19_1}" />
-                <Label id="cm_seg19_2" class="item-seg" text="{s:cm_seg19_2}" />
-                <Label id="cm_seg19_3" class="item-seg" text="{s:cm_seg19_3}" />
-                <Label id="cm_seg19_4" class="item-seg" text="{s:cm_seg19_4}" />
-                <Label id="cm_seg19_5" class="item-seg" text="{s:cm_seg19_5}" />
-                <Label id="cm_seg19_6" class="item-seg" text="{s:cm_seg19_6}" />
-                <Label id="cm_seg19_7" class="item-seg" text="{s:cm_seg19_7}" />
-                <Label id="cm_seg19_8" class="item-seg" text="{s:cm_seg19_8}" />
-                <Label id="cm_seg19_9" class="item-seg" text="{s:cm_seg19_9}" />
-                <Label id="cm_seg19_10" class="item-seg" text="{s:cm_seg19_10}" />
-                <Label id="cm_seg19_11" class="item-seg" text="{s:cm_seg19_11}" />
-                <Label id="cm_seg19_12" class="item-seg" text="{s:cm_seg19_12}" />
-                <Label id="cm_seg19_13" class="item-seg" text="{s:cm_seg19_13}" />
-                <Label id="cm_seg19_14" class="item-seg" text="{s:cm_seg19_14}" />
-                <Label id="cm_seg19_15" class="item-seg" text="{s:cm_seg19_15}" />
-                <Label id="cm_seg19_16" class="item-seg" text="{s:cm_seg19_16}" />
-                <Label id="cm_seg19_17" class="item-seg" text="{s:cm_seg19_17}" />
-                <Label id="cm_seg19_18" class="item-seg" text="{s:cm_seg19_18}" />
-                <Label id="cm_seg19_19" class="item-seg" text="{s:cm_seg19_19}" />
-                <Label id="cm_seg19_20" class="item-seg" text="{s:cm_seg19_20}" />
-                <Label id="cm_seg19_21" class="item-seg" text="{s:cm_seg19_21}" />
-                <Label id="cm_seg19_22" class="item-seg" text="{s:cm_seg19_22}" />
-                <Label id="cm_seg19_23" class="item-seg" text="{s:cm_seg19_23}" />
-                <Label id="cm_seg19_24" class="item-seg" text="{s:cm_seg19_24}" />
-                <Label id="cm_seg19_25" class="item-seg" text="{s:cm_seg19_25}" />
-                <Label id="cm_seg19_26" class="item-seg" text="{s:cm_seg19_26}" />
-              </Panel>
-              <Button id="cm_dec19" class="item-step">
-                <Label class="item-step-label step-minus" text="-" />
-                <Label class="item-step-label step-prev" text="&lt;" />
-              </Button>
-              <Label id="cm_val19" class="item-value" text="{s:cm_val19}" />
-              <Button id="cm_inc19" class="item-step">
-                <Label class="item-step-label step-plus" text="+" />
-                <Label class="item-step-label step-next" text="&gt;" />
-              </Button>
-              <Panel class="item-switch">
-                <Panel class="item-knob" />
-              </Panel>
-            </Button>
-            <Button id="cm_item20" class="item hidden">
-              <Panel class="item-text">
-                <Label id="cm_seg20_0" class="item-seg" text="{s:cm_seg20_0}" />
-                <Label id="cm_seg20_1" class="item-seg" text="{s:cm_seg20_1}" />
-                <Label id="cm_seg20_2" class="item-seg" text="{s:cm_seg20_2}" />
-                <Label id="cm_seg20_3" class="item-seg" text="{s:cm_seg20_3}" />
-                <Label id="cm_seg20_4" class="item-seg" text="{s:cm_seg20_4}" />
-                <Label id="cm_seg20_5" class="item-seg" text="{s:cm_seg20_5}" />
-                <Label id="cm_seg20_6" class="item-seg" text="{s:cm_seg20_6}" />
-                <Label id="cm_seg20_7" class="item-seg" text="{s:cm_seg20_7}" />
-                <Label id="cm_seg20_8" class="item-seg" text="{s:cm_seg20_8}" />
-                <Label id="cm_seg20_9" class="item-seg" text="{s:cm_seg20_9}" />
-                <Label id="cm_seg20_10" class="item-seg" text="{s:cm_seg20_10}" />
-                <Label id="cm_seg20_11" class="item-seg" text="{s:cm_seg20_11}" />
-                <Label id="cm_seg20_12" class="item-seg" text="{s:cm_seg20_12}" />
-                <Label id="cm_seg20_13" class="item-seg" text="{s:cm_seg20_13}" />
-                <Label id="cm_seg20_14" class="item-seg" text="{s:cm_seg20_14}" />
-                <Label id="cm_seg20_15" class="item-seg" text="{s:cm_seg20_15}" />
-                <Label id="cm_seg20_16" class="item-seg" text="{s:cm_seg20_16}" />
-                <Label id="cm_seg20_17" class="item-seg" text="{s:cm_seg20_17}" />
-                <Label id="cm_seg20_18" class="item-seg" text="{s:cm_seg20_18}" />
-                <Label id="cm_seg20_19" class="item-seg" text="{s:cm_seg20_19}" />
-                <Label id="cm_seg20_20" class="item-seg" text="{s:cm_seg20_20}" />
-                <Label id="cm_seg20_21" class="item-seg" text="{s:cm_seg20_21}" />
-                <Label id="cm_seg20_22" class="item-seg" text="{s:cm_seg20_22}" />
-                <Label id="cm_seg20_23" class="item-seg" text="{s:cm_seg20_23}" />
-                <Label id="cm_seg20_24" class="item-seg" text="{s:cm_seg20_24}" />
-                <Label id="cm_seg20_25" class="item-seg" text="{s:cm_seg20_25}" />
-                <Label id="cm_seg20_26" class="item-seg" text="{s:cm_seg20_26}" />
-              </Panel>
-              <Button id="cm_dec20" class="item-step">
-                <Label class="item-step-label step-minus" text="-" />
-                <Label class="item-step-label step-prev" text="&lt;" />
-              </Button>
-              <Label id="cm_val20" class="item-value" text="{s:cm_val20}" />
-              <Button id="cm_inc20" class="item-step">
-                <Label class="item-step-label step-plus" text="+" />
-                <Label class="item-step-label step-next" text="&gt;" />
-              </Button>
-              <Panel class="item-switch">
-                <Panel class="item-knob" />
-              </Panel>
-            </Button>
-            <Button id="cm_item21" class="item hidden">
-              <Panel class="item-text">
-                <Label id="cm_seg21_0" class="item-seg" text="{s:cm_seg21_0}" />
-                <Label id="cm_seg21_1" class="item-seg" text="{s:cm_seg21_1}" />
-                <Label id="cm_seg21_2" class="item-seg" text="{s:cm_seg21_2}" />
-                <Label id="cm_seg21_3" class="item-seg" text="{s:cm_seg21_3}" />
-                <Label id="cm_seg21_4" class="item-seg" text="{s:cm_seg21_4}" />
-                <Label id="cm_seg21_5" class="item-seg" text="{s:cm_seg21_5}" />
-                <Label id="cm_seg21_6" class="item-seg" text="{s:cm_seg21_6}" />
-                <Label id="cm_seg21_7" class="item-seg" text="{s:cm_seg21_7}" />
-                <Label id="cm_seg21_8" class="item-seg" text="{s:cm_seg21_8}" />
-                <Label id="cm_seg21_9" class="item-seg" text="{s:cm_seg21_9}" />
-                <Label id="cm_seg21_10" class="item-seg" text="{s:cm_seg21_10}" />
-                <Label id="cm_seg21_11" class="item-seg" text="{s:cm_seg21_11}" />
-                <Label id="cm_seg21_12" class="item-seg" text="{s:cm_seg21_12}" />
-                <Label id="cm_seg21_13" class="item-seg" text="{s:cm_seg21_13}" />
-                <Label id="cm_seg21_14" class="item-seg" text="{s:cm_seg21_14}" />
-                <Label id="cm_seg21_15" class="item-seg" text="{s:cm_seg21_15}" />
-                <Label id="cm_seg21_16" class="item-seg" text="{s:cm_seg21_16}" />
-                <Label id="cm_seg21_17" class="item-seg" text="{s:cm_seg21_17}" />
-                <Label id="cm_seg21_18" class="item-seg" text="{s:cm_seg21_18}" />
-                <Label id="cm_seg21_19" class="item-seg" text="{s:cm_seg21_19}" />
-                <Label id="cm_seg21_20" class="item-seg" text="{s:cm_seg21_20}" />
-                <Label id="cm_seg21_21" class="item-seg" text="{s:cm_seg21_21}" />
-                <Label id="cm_seg21_22" class="item-seg" text="{s:cm_seg21_22}" />
-                <Label id="cm_seg21_23" class="item-seg" text="{s:cm_seg21_23}" />
-                <Label id="cm_seg21_24" class="item-seg" text="{s:cm_seg21_24}" />
-                <Label id="cm_seg21_25" class="item-seg" text="{s:cm_seg21_25}" />
-                <Label id="cm_seg21_26" class="item-seg" text="{s:cm_seg21_26}" />
-              </Panel>
-              <Button id="cm_dec21" class="item-step">
-                <Label class="item-step-label step-minus" text="-" />
-                <Label class="item-step-label step-prev" text="&lt;" />
-              </Button>
-              <Label id="cm_val21" class="item-value" text="{s:cm_val21}" />
-              <Button id="cm_inc21" class="item-step">
-                <Label class="item-step-label step-plus" text="+" />
-                <Label class="item-step-label step-next" text="&gt;" />
-              </Button>
-              <Panel class="item-switch">
-                <Panel class="item-knob" />
-              </Panel>
-            </Button>
-            <Button id="cm_item22" class="item hidden">
-              <Panel class="item-text">
-                <Label id="cm_seg22_0" class="item-seg" text="{s:cm_seg22_0}" />
-                <Label id="cm_seg22_1" class="item-seg" text="{s:cm_seg22_1}" />
-                <Label id="cm_seg22_2" class="item-seg" text="{s:cm_seg22_2}" />
-                <Label id="cm_seg22_3" class="item-seg" text="{s:cm_seg22_3}" />
-                <Label id="cm_seg22_4" class="item-seg" text="{s:cm_seg22_4}" />
-                <Label id="cm_seg22_5" class="item-seg" text="{s:cm_seg22_5}" />
-                <Label id="cm_seg22_6" class="item-seg" text="{s:cm_seg22_6}" />
-                <Label id="cm_seg22_7" class="item-seg" text="{s:cm_seg22_7}" />
-                <Label id="cm_seg22_8" class="item-seg" text="{s:cm_seg22_8}" />
-                <Label id="cm_seg22_9" class="item-seg" text="{s:cm_seg22_9}" />
-                <Label id="cm_seg22_10" class="item-seg" text="{s:cm_seg22_10}" />
-                <Label id="cm_seg22_11" class="item-seg" text="{s:cm_seg22_11}" />
-                <Label id="cm_seg22_12" class="item-seg" text="{s:cm_seg22_12}" />
-                <Label id="cm_seg22_13" class="item-seg" text="{s:cm_seg22_13}" />
-                <Label id="cm_seg22_14" class="item-seg" text="{s:cm_seg22_14}" />
-                <Label id="cm_seg22_15" class="item-seg" text="{s:cm_seg22_15}" />
-                <Label id="cm_seg22_16" class="item-seg" text="{s:cm_seg22_16}" />
-                <Label id="cm_seg22_17" class="item-seg" text="{s:cm_seg22_17}" />
-                <Label id="cm_seg22_18" class="item-seg" text="{s:cm_seg22_18}" />
-                <Label id="cm_seg22_19" class="item-seg" text="{s:cm_seg22_19}" />
-                <Label id="cm_seg22_20" class="item-seg" text="{s:cm_seg22_20}" />
-                <Label id="cm_seg22_21" class="item-seg" text="{s:cm_seg22_21}" />
-                <Label id="cm_seg22_22" class="item-seg" text="{s:cm_seg22_22}" />
-                <Label id="cm_seg22_23" class="item-seg" text="{s:cm_seg22_23}" />
-                <Label id="cm_seg22_24" class="item-seg" text="{s:cm_seg22_24}" />
-                <Label id="cm_seg22_25" class="item-seg" text="{s:cm_seg22_25}" />
-                <Label id="cm_seg22_26" class="item-seg" text="{s:cm_seg22_26}" />
-              </Panel>
-              <Button id="cm_dec22" class="item-step">
-                <Label class="item-step-label step-minus" text="-" />
-                <Label class="item-step-label step-prev" text="&lt;" />
-              </Button>
-              <Label id="cm_val22" class="item-value" text="{s:cm_val22}" />
-              <Button id="cm_inc22" class="item-step">
-                <Label class="item-step-label step-plus" text="+" />
-                <Label class="item-step-label step-next" text="&gt;" />
-              </Button>
-              <Panel class="item-switch">
-                <Panel class="item-knob" />
-              </Panel>
-            </Button>
-            <Button id="cm_item23" class="item hidden">
-              <Panel class="item-text">
-                <Label id="cm_seg23_0" class="item-seg" text="{s:cm_seg23_0}" />
-                <Label id="cm_seg23_1" class="item-seg" text="{s:cm_seg23_1}" />
-                <Label id="cm_seg23_2" class="item-seg" text="{s:cm_seg23_2}" />
-                <Label id="cm_seg23_3" class="item-seg" text="{s:cm_seg23_3}" />
-                <Label id="cm_seg23_4" class="item-seg" text="{s:cm_seg23_4}" />
-                <Label id="cm_seg23_5" class="item-seg" text="{s:cm_seg23_5}" />
-                <Label id="cm_seg23_6" class="item-seg" text="{s:cm_seg23_6}" />
-                <Label id="cm_seg23_7" class="item-seg" text="{s:cm_seg23_7}" />
-                <Label id="cm_seg23_8" class="item-seg" text="{s:cm_seg23_8}" />
-                <Label id="cm_seg23_9" class="item-seg" text="{s:cm_seg23_9}" />
-                <Label id="cm_seg23_10" class="item-seg" text="{s:cm_seg23_10}" />
-                <Label id="cm_seg23_11" class="item-seg" text="{s:cm_seg23_11}" />
-                <Label id="cm_seg23_12" class="item-seg" text="{s:cm_seg23_12}" />
-                <Label id="cm_seg23_13" class="item-seg" text="{s:cm_seg23_13}" />
-                <Label id="cm_seg23_14" class="item-seg" text="{s:cm_seg23_14}" />
-                <Label id="cm_seg23_15" class="item-seg" text="{s:cm_seg23_15}" />
-                <Label id="cm_seg23_16" class="item-seg" text="{s:cm_seg23_16}" />
-                <Label id="cm_seg23_17" class="item-seg" text="{s:cm_seg23_17}" />
-                <Label id="cm_seg23_18" class="item-seg" text="{s:cm_seg23_18}" />
-                <Label id="cm_seg23_19" class="item-seg" text="{s:cm_seg23_19}" />
-                <Label id="cm_seg23_20" class="item-seg" text="{s:cm_seg23_20}" />
-                <Label id="cm_seg23_21" class="item-seg" text="{s:cm_seg23_21}" />
-                <Label id="cm_seg23_22" class="item-seg" text="{s:cm_seg23_22}" />
-                <Label id="cm_seg23_23" class="item-seg" text="{s:cm_seg23_23}" />
-                <Label id="cm_seg23_24" class="item-seg" text="{s:cm_seg23_24}" />
-                <Label id="cm_seg23_25" class="item-seg" text="{s:cm_seg23_25}" />
-                <Label id="cm_seg23_26" class="item-seg" text="{s:cm_seg23_26}" />
-              </Panel>
-              <Button id="cm_dec23" class="item-step">
-                <Label class="item-step-label step-minus" text="-" />
-                <Label class="item-step-label step-prev" text="&lt;" />
-              </Button>
-              <Label id="cm_val23" class="item-value" text="{s:cm_val23}" />
-              <Button id="cm_inc23" class="item-step">
-                <Label class="item-step-label step-plus" text="+" />
-                <Label class="item-step-label step-next" text="&gt;" />
-              </Button>
-              <Panel class="item-switch">
-                <Panel class="item-knob" />
-              </Panel>
-            </Button>
-            <Button id="cm_item24" class="item hidden">
-              <Panel class="item-text">
-                <Label id="cm_seg24_0" class="item-seg" text="{s:cm_seg24_0}" />
-                <Label id="cm_seg24_1" class="item-seg" text="{s:cm_seg24_1}" />
-                <Label id="cm_seg24_2" class="item-seg" text="{s:cm_seg24_2}" />
-                <Label id="cm_seg24_3" class="item-seg" text="{s:cm_seg24_3}" />
-                <Label id="cm_seg24_4" class="item-seg" text="{s:cm_seg24_4}" />
-                <Label id="cm_seg24_5" class="item-seg" text="{s:cm_seg24_5}" />
-                <Label id="cm_seg24_6" class="item-seg" text="{s:cm_seg24_6}" />
-                <Label id="cm_seg24_7" class="item-seg" text="{s:cm_seg24_7}" />
-                <Label id="cm_seg24_8" class="item-seg" text="{s:cm_seg24_8}" />
-                <Label id="cm_seg24_9" class="item-seg" text="{s:cm_seg24_9}" />
-                <Label id="cm_seg24_10" class="item-seg" text="{s:cm_seg24_10}" />
-                <Label id="cm_seg24_11" class="item-seg" text="{s:cm_seg24_11}" />
-                <Label id="cm_seg24_12" class="item-seg" text="{s:cm_seg24_12}" />
-                <Label id="cm_seg24_13" class="item-seg" text="{s:cm_seg24_13}" />
-                <Label id="cm_seg24_14" class="item-seg" text="{s:cm_seg24_14}" />
-                <Label id="cm_seg24_15" class="item-seg" text="{s:cm_seg24_15}" />
-                <Label id="cm_seg24_16" class="item-seg" text="{s:cm_seg24_16}" />
-                <Label id="cm_seg24_17" class="item-seg" text="{s:cm_seg24_17}" />
-                <Label id="cm_seg24_18" class="item-seg" text="{s:cm_seg24_18}" />
-                <Label id="cm_seg24_19" class="item-seg" text="{s:cm_seg24_19}" />
-                <Label id="cm_seg24_20" class="item-seg" text="{s:cm_seg24_20}" />
-                <Label id="cm_seg24_21" class="item-seg" text="{s:cm_seg24_21}" />
-                <Label id="cm_seg24_22" class="item-seg" text="{s:cm_seg24_22}" />
-                <Label id="cm_seg24_23" class="item-seg" text="{s:cm_seg24_23}" />
-                <Label id="cm_seg24_24" class="item-seg" text="{s:cm_seg24_24}" />
-                <Label id="cm_seg24_25" class="item-seg" text="{s:cm_seg24_25}" />
-                <Label id="cm_seg24_26" class="item-seg" text="{s:cm_seg24_26}" />
-              </Panel>
-              <Button id="cm_dec24" class="item-step">
-                <Label class="item-step-label step-minus" text="-" />
-                <Label class="item-step-label step-prev" text="&lt;" />
-              </Button>
-              <Label id="cm_val24" class="item-value" text="{s:cm_val24}" />
-              <Button id="cm_inc24" class="item-step">
-                <Label class="item-step-label step-plus" text="+" />
-                <Label class="item-step-label step-next" text="&gt;" />
-              </Button>
-              <Panel class="item-switch">
-                <Panel class="item-knob" />
-              </Panel>
-            </Button>
-            <Button id="cm_item25" class="item hidden">
-              <Panel class="item-text">
-                <Label id="cm_seg25_0" class="item-seg" text="{s:cm_seg25_0}" />
-                <Label id="cm_seg25_1" class="item-seg" text="{s:cm_seg25_1}" />
-                <Label id="cm_seg25_2" class="item-seg" text="{s:cm_seg25_2}" />
-                <Label id="cm_seg25_3" class="item-seg" text="{s:cm_seg25_3}" />
-                <Label id="cm_seg25_4" class="item-seg" text="{s:cm_seg25_4}" />
-                <Label id="cm_seg25_5" class="item-seg" text="{s:cm_seg25_5}" />
-                <Label id="cm_seg25_6" class="item-seg" text="{s:cm_seg25_6}" />
-                <Label id="cm_seg25_7" class="item-seg" text="{s:cm_seg25_7}" />
-                <Label id="cm_seg25_8" class="item-seg" text="{s:cm_seg25_8}" />
-                <Label id="cm_seg25_9" class="item-seg" text="{s:cm_seg25_9}" />
-                <Label id="cm_seg25_10" class="item-seg" text="{s:cm_seg25_10}" />
-                <Label id="cm_seg25_11" class="item-seg" text="{s:cm_seg25_11}" />
-                <Label id="cm_seg25_12" class="item-seg" text="{s:cm_seg25_12}" />
-                <Label id="cm_seg25_13" class="item-seg" text="{s:cm_seg25_13}" />
-                <Label id="cm_seg25_14" class="item-seg" text="{s:cm_seg25_14}" />
-                <Label id="cm_seg25_15" class="item-seg" text="{s:cm_seg25_15}" />
-                <Label id="cm_seg25_16" class="item-seg" text="{s:cm_seg25_16}" />
-                <Label id="cm_seg25_17" class="item-seg" text="{s:cm_seg25_17}" />
-                <Label id="cm_seg25_18" class="item-seg" text="{s:cm_seg25_18}" />
-                <Label id="cm_seg25_19" class="item-seg" text="{s:cm_seg25_19}" />
-                <Label id="cm_seg25_20" class="item-seg" text="{s:cm_seg25_20}" />
-                <Label id="cm_seg25_21" class="item-seg" text="{s:cm_seg25_21}" />
-                <Label id="cm_seg25_22" class="item-seg" text="{s:cm_seg25_22}" />
-                <Label id="cm_seg25_23" class="item-seg" text="{s:cm_seg25_23}" />
-                <Label id="cm_seg25_24" class="item-seg" text="{s:cm_seg25_24}" />
-                <Label id="cm_seg25_25" class="item-seg" text="{s:cm_seg25_25}" />
-                <Label id="cm_seg25_26" class="item-seg" text="{s:cm_seg25_26}" />
-              </Panel>
-              <Button id="cm_dec25" class="item-step">
-                <Label class="item-step-label step-minus" text="-" />
-                <Label class="item-step-label step-prev" text="&lt;" />
-              </Button>
-              <Label id="cm_val25" class="item-value" text="{s:cm_val25}" />
-              <Button id="cm_inc25" class="item-step">
-                <Label class="item-step-label step-plus" text="+" />
-                <Label class="item-step-label step-next" text="&gt;" />
-              </Button>
-              <Panel class="item-switch">
-                <Panel class="item-knob" />
-              </Panel>
-            </Button>
-            <Button id="cm_item26" class="item hidden">
-              <Panel class="item-text">
-                <Label id="cm_seg26_0" class="item-seg" text="{s:cm_seg26_0}" />
-                <Label id="cm_seg26_1" class="item-seg" text="{s:cm_seg26_1}" />
-                <Label id="cm_seg26_2" class="item-seg" text="{s:cm_seg26_2}" />
-                <Label id="cm_seg26_3" class="item-seg" text="{s:cm_seg26_3}" />
-                <Label id="cm_seg26_4" class="item-seg" text="{s:cm_seg26_4}" />
-                <Label id="cm_seg26_5" class="item-seg" text="{s:cm_seg26_5}" />
-                <Label id="cm_seg26_6" class="item-seg" text="{s:cm_seg26_6}" />
-                <Label id="cm_seg26_7" class="item-seg" text="{s:cm_seg26_7}" />
-                <Label id="cm_seg26_8" class="item-seg" text="{s:cm_seg26_8}" />
-                <Label id="cm_seg26_9" class="item-seg" text="{s:cm_seg26_9}" />
-                <Label id="cm_seg26_10" class="item-seg" text="{s:cm_seg26_10}" />
-                <Label id="cm_seg26_11" class="item-seg" text="{s:cm_seg26_11}" />
-                <Label id="cm_seg26_12" class="item-seg" text="{s:cm_seg26_12}" />
-                <Label id="cm_seg26_13" class="item-seg" text="{s:cm_seg26_13}" />
-                <Label id="cm_seg26_14" class="item-seg" text="{s:cm_seg26_14}" />
-                <Label id="cm_seg26_15" class="item-seg" text="{s:cm_seg26_15}" />
-                <Label id="cm_seg26_16" class="item-seg" text="{s:cm_seg26_16}" />
-                <Label id="cm_seg26_17" class="item-seg" text="{s:cm_seg26_17}" />
-                <Label id="cm_seg26_18" class="item-seg" text="{s:cm_seg26_18}" />
-                <Label id="cm_seg26_19" class="item-seg" text="{s:cm_seg26_19}" />
-                <Label id="cm_seg26_20" class="item-seg" text="{s:cm_seg26_20}" />
-                <Label id="cm_seg26_21" class="item-seg" text="{s:cm_seg26_21}" />
-                <Label id="cm_seg26_22" class="item-seg" text="{s:cm_seg26_22}" />
-                <Label id="cm_seg26_23" class="item-seg" text="{s:cm_seg26_23}" />
-                <Label id="cm_seg26_24" class="item-seg" text="{s:cm_seg26_24}" />
-                <Label id="cm_seg26_25" class="item-seg" text="{s:cm_seg26_25}" />
-                <Label id="cm_seg26_26" class="item-seg" text="{s:cm_seg26_26}" />
-              </Panel>
-              <Button id="cm_dec26" class="item-step">
-                <Label class="item-step-label step-minus" text="-" />
-                <Label class="item-step-label step-prev" text="&lt;" />
-              </Button>
-              <Label id="cm_val26" class="item-value" text="{s:cm_val26}" />
-              <Button id="cm_inc26" class="item-step">
-                <Label class="item-step-label step-plus" text="+" />
-                <Label class="item-step-label step-next" text="&gt;" />
-              </Button>
-              <Panel class="item-switch">
-                <Panel class="item-knob" />
-              </Panel>
-            </Button>
-            <Button id="cm_item27" class="item hidden">
-              <Panel class="item-text">
-                <Label id="cm_seg27_0" class="item-seg" text="{s:cm_seg27_0}" />
-                <Label id="cm_seg27_1" class="item-seg" text="{s:cm_seg27_1}" />
-                <Label id="cm_seg27_2" class="item-seg" text="{s:cm_seg27_2}" />
-                <Label id="cm_seg27_3" class="item-seg" text="{s:cm_seg27_3}" />
-                <Label id="cm_seg27_4" class="item-seg" text="{s:cm_seg27_4}" />
-                <Label id="cm_seg27_5" class="item-seg" text="{s:cm_seg27_5}" />
-                <Label id="cm_seg27_6" class="item-seg" text="{s:cm_seg27_6}" />
-                <Label id="cm_seg27_7" class="item-seg" text="{s:cm_seg27_7}" />
-                <Label id="cm_seg27_8" class="item-seg" text="{s:cm_seg27_8}" />
-                <Label id="cm_seg27_9" class="item-seg" text="{s:cm_seg27_9}" />
-                <Label id="cm_seg27_10" class="item-seg" text="{s:cm_seg27_10}" />
-                <Label id="cm_seg27_11" class="item-seg" text="{s:cm_seg27_11}" />
-                <Label id="cm_seg27_12" class="item-seg" text="{s:cm_seg27_12}" />
-                <Label id="cm_seg27_13" class="item-seg" text="{s:cm_seg27_13}" />
-                <Label id="cm_seg27_14" class="item-seg" text="{s:cm_seg27_14}" />
-                <Label id="cm_seg27_15" class="item-seg" text="{s:cm_seg27_15}" />
-                <Label id="cm_seg27_16" class="item-seg" text="{s:cm_seg27_16}" />
-                <Label id="cm_seg27_17" class="item-seg" text="{s:cm_seg27_17}" />
-                <Label id="cm_seg27_18" class="item-seg" text="{s:cm_seg27_18}" />
-                <Label id="cm_seg27_19" class="item-seg" text="{s:cm_seg27_19}" />
-                <Label id="cm_seg27_20" class="item-seg" text="{s:cm_seg27_20}" />
-                <Label id="cm_seg27_21" class="item-seg" text="{s:cm_seg27_21}" />
-                <Label id="cm_seg27_22" class="item-seg" text="{s:cm_seg27_22}" />
-                <Label id="cm_seg27_23" class="item-seg" text="{s:cm_seg27_23}" />
-                <Label id="cm_seg27_24" class="item-seg" text="{s:cm_seg27_24}" />
-                <Label id="cm_seg27_25" class="item-seg" text="{s:cm_seg27_25}" />
-                <Label id="cm_seg27_26" class="item-seg" text="{s:cm_seg27_26}" />
-              </Panel>
-              <Button id="cm_dec27" class="item-step">
-                <Label class="item-step-label step-minus" text="-" />
-                <Label class="item-step-label step-prev" text="&lt;" />
-              </Button>
-              <Label id="cm_val27" class="item-value" text="{s:cm_val27}" />
-              <Button id="cm_inc27" class="item-step">
-                <Label class="item-step-label step-plus" text="+" />
-                <Label class="item-step-label step-next" text="&gt;" />
-              </Button>
-              <Panel class="item-switch">
-                <Panel class="item-knob" />
-              </Panel>
-            </Button>
+          </Panel>
+          <Panel id="cm_pager" class="pager hidden">
+            <Button id="cm_prev" class="pager-btn pager-prev" />
+            <Label id="cm_page" class="popup-page" text="{s:cm_page}" />
+            <Button id="cm_next" class="pager-btn pager-next" />
           </Panel>
         </Panel>
+        <Button id="cm_input" class="input-bar hidden">
+          <Panel class="input-icon" />
+          <Label id="cm_input_text" class="input-text" text="{s:cm_input_text}" />
+          <Label id="cm_input_hint" class="input-hint" text="{s:cm_input_hint}" />
+          <Button id="cm_input_x" class="input-x" />
+        </Button>
+        <Panel id="cm_thead" class="thead hidden">
+          <Button id="cm_head0" class="thead-col hidden">
+            <Label id="cm_head_lbl0" class="thead-label" text="{s:cm_head_lbl0}" />
+            <Panel class="thead-arrow" />
+          </Button>
+          <Button id="cm_head1" class="thead-col hidden">
+            <Label id="cm_head_lbl1" class="thead-label" text="{s:cm_head_lbl1}" />
+            <Panel class="thead-arrow" />
+          </Button>
+          <Button id="cm_head2" class="thead-col hidden">
+            <Label id="cm_head_lbl2" class="thead-label" text="{s:cm_head_lbl2}" />
+            <Panel class="thead-arrow" />
+          </Button>
+          <Button id="cm_head3" class="thead-col hidden">
+            <Label id="cm_head_lbl3" class="thead-label" text="{s:cm_head_lbl3}" />
+            <Panel class="thead-arrow" />
+          </Button>
+          <Button id="cm_head4" class="thead-col hidden">
+            <Label id="cm_head_lbl4" class="thead-label" text="{s:cm_head_lbl4}" />
+            <Panel class="thead-arrow" />
+          </Button>
+          <Button id="cm_head5" class="thead-col hidden">
+            <Label id="cm_head_lbl5" class="thead-label" text="{s:cm_head_lbl5}" />
+            <Panel class="thead-arrow" />
+          </Button>
+        </Panel>
+        <Panel id="cm_items" class="items">
+          <Panel id="cm_empty" class="empty-state hidden">
+            <Label id="cm_empty_title" class="empty-title" text="{s:cm_empty_title}" />
+            <Label id="cm_empty_text" class="empty-text" text="{s:cm_empty_text}" />
+          </Panel>
+          <Button id="cm_item0" class="item hidden">
+            <Label id="cm_name0" class="item-name" text="{s:cm_name0}" />
+            <Button id="cm_dec0" class="item-step">
+              <Label class="item-step-label step-minus" text="-" />
+              <Label class="item-step-label step-prev" text="&lt;" />
+            </Button>
+            <Label id="cm_val0" class="item-value" text="{s:cm_val0}" />
+            <Button id="cm_inc0" class="item-step">
+              <Label class="item-step-label step-plus" text="+" />
+              <Label class="item-step-label step-next" text="&gt;" />
+            </Button>
+            <Panel class="item-switch">
+              <Panel class="item-knob" />
+            </Panel>
+            <Label id="cm_c0_0" class="tcell hidden" text="{s:cm_c0_0}" />
+            <Label id="cm_c0_1" class="tcell hidden" text="{s:cm_c0_1}" />
+            <Label id="cm_c0_2" class="tcell hidden" text="{s:cm_c0_2}" />
+            <Label id="cm_c0_3" class="tcell hidden" text="{s:cm_c0_3}" />
+            <Label id="cm_c0_4" class="tcell hidden" text="{s:cm_c0_4}" />
+            <Label id="cm_c0_5" class="tcell hidden" text="{s:cm_c0_5}" />
+            <Label id="cm_c0_6" class="tcell hidden" text="{s:cm_c0_6}" />
+            <Label id="cm_c0_7" class="tcell hidden" text="{s:cm_c0_7}" />
+            <Label id="cm_c0_8" class="tcell hidden" text="{s:cm_c0_8}" />
+            <Label id="cm_c0_9" class="tcell hidden" text="{s:cm_c0_9}" />
+            <Label id="cm_c0_10" class="tcell hidden" text="{s:cm_c0_10}" />
+            <Label id="cm_c0_11" class="tcell hidden" text="{s:cm_c0_11}" />
+            <Button id="cm_corner0" class="trow-more">
+              <Label class="trow-more-label" text="..." />
+            </Button>
+          </Button>
+          <Button id="cm_item1" class="item hidden">
+            <Label id="cm_name1" class="item-name" text="{s:cm_name1}" />
+            <Button id="cm_dec1" class="item-step">
+              <Label class="item-step-label step-minus" text="-" />
+              <Label class="item-step-label step-prev" text="&lt;" />
+            </Button>
+            <Label id="cm_val1" class="item-value" text="{s:cm_val1}" />
+            <Button id="cm_inc1" class="item-step">
+              <Label class="item-step-label step-plus" text="+" />
+              <Label class="item-step-label step-next" text="&gt;" />
+            </Button>
+            <Panel class="item-switch">
+              <Panel class="item-knob" />
+            </Panel>
+            <Label id="cm_c1_0" class="tcell hidden" text="{s:cm_c1_0}" />
+            <Label id="cm_c1_1" class="tcell hidden" text="{s:cm_c1_1}" />
+            <Label id="cm_c1_2" class="tcell hidden" text="{s:cm_c1_2}" />
+            <Label id="cm_c1_3" class="tcell hidden" text="{s:cm_c1_3}" />
+            <Label id="cm_c1_4" class="tcell hidden" text="{s:cm_c1_4}" />
+            <Label id="cm_c1_5" class="tcell hidden" text="{s:cm_c1_5}" />
+            <Label id="cm_c1_6" class="tcell hidden" text="{s:cm_c1_6}" />
+            <Label id="cm_c1_7" class="tcell hidden" text="{s:cm_c1_7}" />
+            <Label id="cm_c1_8" class="tcell hidden" text="{s:cm_c1_8}" />
+            <Label id="cm_c1_9" class="tcell hidden" text="{s:cm_c1_9}" />
+            <Label id="cm_c1_10" class="tcell hidden" text="{s:cm_c1_10}" />
+            <Label id="cm_c1_11" class="tcell hidden" text="{s:cm_c1_11}" />
+            <Button id="cm_corner1" class="trow-more">
+              <Label class="trow-more-label" text="..." />
+            </Button>
+          </Button>
+          <Button id="cm_item2" class="item hidden">
+            <Label id="cm_name2" class="item-name" text="{s:cm_name2}" />
+            <Button id="cm_dec2" class="item-step">
+              <Label class="item-step-label step-minus" text="-" />
+              <Label class="item-step-label step-prev" text="&lt;" />
+            </Button>
+            <Label id="cm_val2" class="item-value" text="{s:cm_val2}" />
+            <Button id="cm_inc2" class="item-step">
+              <Label class="item-step-label step-plus" text="+" />
+              <Label class="item-step-label step-next" text="&gt;" />
+            </Button>
+            <Panel class="item-switch">
+              <Panel class="item-knob" />
+            </Panel>
+            <Label id="cm_c2_0" class="tcell hidden" text="{s:cm_c2_0}" />
+            <Label id="cm_c2_1" class="tcell hidden" text="{s:cm_c2_1}" />
+            <Label id="cm_c2_2" class="tcell hidden" text="{s:cm_c2_2}" />
+            <Label id="cm_c2_3" class="tcell hidden" text="{s:cm_c2_3}" />
+            <Label id="cm_c2_4" class="tcell hidden" text="{s:cm_c2_4}" />
+            <Label id="cm_c2_5" class="tcell hidden" text="{s:cm_c2_5}" />
+            <Label id="cm_c2_6" class="tcell hidden" text="{s:cm_c2_6}" />
+            <Label id="cm_c2_7" class="tcell hidden" text="{s:cm_c2_7}" />
+            <Label id="cm_c2_8" class="tcell hidden" text="{s:cm_c2_8}" />
+            <Label id="cm_c2_9" class="tcell hidden" text="{s:cm_c2_9}" />
+            <Label id="cm_c2_10" class="tcell hidden" text="{s:cm_c2_10}" />
+            <Label id="cm_c2_11" class="tcell hidden" text="{s:cm_c2_11}" />
+            <Button id="cm_corner2" class="trow-more">
+              <Label class="trow-more-label" text="..." />
+            </Button>
+          </Button>
+          <Button id="cm_item3" class="item hidden">
+            <Label id="cm_name3" class="item-name" text="{s:cm_name3}" />
+            <Button id="cm_dec3" class="item-step">
+              <Label class="item-step-label step-minus" text="-" />
+              <Label class="item-step-label step-prev" text="&lt;" />
+            </Button>
+            <Label id="cm_val3" class="item-value" text="{s:cm_val3}" />
+            <Button id="cm_inc3" class="item-step">
+              <Label class="item-step-label step-plus" text="+" />
+              <Label class="item-step-label step-next" text="&gt;" />
+            </Button>
+            <Panel class="item-switch">
+              <Panel class="item-knob" />
+            </Panel>
+            <Label id="cm_c3_0" class="tcell hidden" text="{s:cm_c3_0}" />
+            <Label id="cm_c3_1" class="tcell hidden" text="{s:cm_c3_1}" />
+            <Label id="cm_c3_2" class="tcell hidden" text="{s:cm_c3_2}" />
+            <Label id="cm_c3_3" class="tcell hidden" text="{s:cm_c3_3}" />
+            <Label id="cm_c3_4" class="tcell hidden" text="{s:cm_c3_4}" />
+            <Label id="cm_c3_5" class="tcell hidden" text="{s:cm_c3_5}" />
+            <Label id="cm_c3_6" class="tcell hidden" text="{s:cm_c3_6}" />
+            <Label id="cm_c3_7" class="tcell hidden" text="{s:cm_c3_7}" />
+            <Label id="cm_c3_8" class="tcell hidden" text="{s:cm_c3_8}" />
+            <Label id="cm_c3_9" class="tcell hidden" text="{s:cm_c3_9}" />
+            <Label id="cm_c3_10" class="tcell hidden" text="{s:cm_c3_10}" />
+            <Label id="cm_c3_11" class="tcell hidden" text="{s:cm_c3_11}" />
+            <Button id="cm_corner3" class="trow-more">
+              <Label class="trow-more-label" text="..." />
+            </Button>
+          </Button>
+          <Button id="cm_item4" class="item hidden">
+            <Label id="cm_name4" class="item-name" text="{s:cm_name4}" />
+            <Button id="cm_dec4" class="item-step">
+              <Label class="item-step-label step-minus" text="-" />
+              <Label class="item-step-label step-prev" text="&lt;" />
+            </Button>
+            <Label id="cm_val4" class="item-value" text="{s:cm_val4}" />
+            <Button id="cm_inc4" class="item-step">
+              <Label class="item-step-label step-plus" text="+" />
+              <Label class="item-step-label step-next" text="&gt;" />
+            </Button>
+            <Panel class="item-switch">
+              <Panel class="item-knob" />
+            </Panel>
+            <Label id="cm_c4_0" class="tcell hidden" text="{s:cm_c4_0}" />
+            <Label id="cm_c4_1" class="tcell hidden" text="{s:cm_c4_1}" />
+            <Label id="cm_c4_2" class="tcell hidden" text="{s:cm_c4_2}" />
+            <Label id="cm_c4_3" class="tcell hidden" text="{s:cm_c4_3}" />
+            <Label id="cm_c4_4" class="tcell hidden" text="{s:cm_c4_4}" />
+            <Label id="cm_c4_5" class="tcell hidden" text="{s:cm_c4_5}" />
+            <Label id="cm_c4_6" class="tcell hidden" text="{s:cm_c4_6}" />
+            <Label id="cm_c4_7" class="tcell hidden" text="{s:cm_c4_7}" />
+            <Label id="cm_c4_8" class="tcell hidden" text="{s:cm_c4_8}" />
+            <Label id="cm_c4_9" class="tcell hidden" text="{s:cm_c4_9}" />
+            <Label id="cm_c4_10" class="tcell hidden" text="{s:cm_c4_10}" />
+            <Label id="cm_c4_11" class="tcell hidden" text="{s:cm_c4_11}" />
+            <Button id="cm_corner4" class="trow-more">
+              <Label class="trow-more-label" text="..." />
+            </Button>
+          </Button>
+          <Button id="cm_item5" class="item hidden">
+            <Label id="cm_name5" class="item-name" text="{s:cm_name5}" />
+            <Button id="cm_dec5" class="item-step">
+              <Label class="item-step-label step-minus" text="-" />
+              <Label class="item-step-label step-prev" text="&lt;" />
+            </Button>
+            <Label id="cm_val5" class="item-value" text="{s:cm_val5}" />
+            <Button id="cm_inc5" class="item-step">
+              <Label class="item-step-label step-plus" text="+" />
+              <Label class="item-step-label step-next" text="&gt;" />
+            </Button>
+            <Panel class="item-switch">
+              <Panel class="item-knob" />
+            </Panel>
+            <Label id="cm_c5_0" class="tcell hidden" text="{s:cm_c5_0}" />
+            <Label id="cm_c5_1" class="tcell hidden" text="{s:cm_c5_1}" />
+            <Label id="cm_c5_2" class="tcell hidden" text="{s:cm_c5_2}" />
+            <Label id="cm_c5_3" class="tcell hidden" text="{s:cm_c5_3}" />
+            <Label id="cm_c5_4" class="tcell hidden" text="{s:cm_c5_4}" />
+            <Label id="cm_c5_5" class="tcell hidden" text="{s:cm_c5_5}" />
+            <Label id="cm_c5_6" class="tcell hidden" text="{s:cm_c5_6}" />
+            <Label id="cm_c5_7" class="tcell hidden" text="{s:cm_c5_7}" />
+            <Label id="cm_c5_8" class="tcell hidden" text="{s:cm_c5_8}" />
+            <Label id="cm_c5_9" class="tcell hidden" text="{s:cm_c5_9}" />
+            <Label id="cm_c5_10" class="tcell hidden" text="{s:cm_c5_10}" />
+            <Label id="cm_c5_11" class="tcell hidden" text="{s:cm_c5_11}" />
+            <Button id="cm_corner5" class="trow-more">
+              <Label class="trow-more-label" text="..." />
+            </Button>
+          </Button>
+          <Button id="cm_item6" class="item hidden">
+            <Label id="cm_name6" class="item-name" text="{s:cm_name6}" />
+            <Button id="cm_dec6" class="item-step">
+              <Label class="item-step-label step-minus" text="-" />
+              <Label class="item-step-label step-prev" text="&lt;" />
+            </Button>
+            <Label id="cm_val6" class="item-value" text="{s:cm_val6}" />
+            <Button id="cm_inc6" class="item-step">
+              <Label class="item-step-label step-plus" text="+" />
+              <Label class="item-step-label step-next" text="&gt;" />
+            </Button>
+            <Panel class="item-switch">
+              <Panel class="item-knob" />
+            </Panel>
+            <Label id="cm_c6_0" class="tcell hidden" text="{s:cm_c6_0}" />
+            <Label id="cm_c6_1" class="tcell hidden" text="{s:cm_c6_1}" />
+            <Label id="cm_c6_2" class="tcell hidden" text="{s:cm_c6_2}" />
+            <Label id="cm_c6_3" class="tcell hidden" text="{s:cm_c6_3}" />
+            <Label id="cm_c6_4" class="tcell hidden" text="{s:cm_c6_4}" />
+            <Label id="cm_c6_5" class="tcell hidden" text="{s:cm_c6_5}" />
+            <Label id="cm_c6_6" class="tcell hidden" text="{s:cm_c6_6}" />
+            <Label id="cm_c6_7" class="tcell hidden" text="{s:cm_c6_7}" />
+            <Label id="cm_c6_8" class="tcell hidden" text="{s:cm_c6_8}" />
+            <Label id="cm_c6_9" class="tcell hidden" text="{s:cm_c6_9}" />
+            <Label id="cm_c6_10" class="tcell hidden" text="{s:cm_c6_10}" />
+            <Label id="cm_c6_11" class="tcell hidden" text="{s:cm_c6_11}" />
+            <Button id="cm_corner6" class="trow-more">
+              <Label class="trow-more-label" text="..." />
+            </Button>
+          </Button>
+          <Button id="cm_item7" class="item hidden">
+            <Label id="cm_name7" class="item-name" text="{s:cm_name7}" />
+            <Button id="cm_dec7" class="item-step">
+              <Label class="item-step-label step-minus" text="-" />
+              <Label class="item-step-label step-prev" text="&lt;" />
+            </Button>
+            <Label id="cm_val7" class="item-value" text="{s:cm_val7}" />
+            <Button id="cm_inc7" class="item-step">
+              <Label class="item-step-label step-plus" text="+" />
+              <Label class="item-step-label step-next" text="&gt;" />
+            </Button>
+            <Panel class="item-switch">
+              <Panel class="item-knob" />
+            </Panel>
+            <Label id="cm_c7_0" class="tcell hidden" text="{s:cm_c7_0}" />
+            <Label id="cm_c7_1" class="tcell hidden" text="{s:cm_c7_1}" />
+            <Label id="cm_c7_2" class="tcell hidden" text="{s:cm_c7_2}" />
+            <Label id="cm_c7_3" class="tcell hidden" text="{s:cm_c7_3}" />
+            <Label id="cm_c7_4" class="tcell hidden" text="{s:cm_c7_4}" />
+            <Label id="cm_c7_5" class="tcell hidden" text="{s:cm_c7_5}" />
+            <Label id="cm_c7_6" class="tcell hidden" text="{s:cm_c7_6}" />
+            <Label id="cm_c7_7" class="tcell hidden" text="{s:cm_c7_7}" />
+            <Label id="cm_c7_8" class="tcell hidden" text="{s:cm_c7_8}" />
+            <Label id="cm_c7_9" class="tcell hidden" text="{s:cm_c7_9}" />
+            <Label id="cm_c7_10" class="tcell hidden" text="{s:cm_c7_10}" />
+            <Label id="cm_c7_11" class="tcell hidden" text="{s:cm_c7_11}" />
+            <Button id="cm_corner7" class="trow-more">
+              <Label class="trow-more-label" text="..." />
+            </Button>
+          </Button>
+          <Button id="cm_item8" class="item hidden">
+            <Label id="cm_name8" class="item-name" text="{s:cm_name8}" />
+            <Button id="cm_dec8" class="item-step">
+              <Label class="item-step-label step-minus" text="-" />
+              <Label class="item-step-label step-prev" text="&lt;" />
+            </Button>
+            <Label id="cm_val8" class="item-value" text="{s:cm_val8}" />
+            <Button id="cm_inc8" class="item-step">
+              <Label class="item-step-label step-plus" text="+" />
+              <Label class="item-step-label step-next" text="&gt;" />
+            </Button>
+            <Panel class="item-switch">
+              <Panel class="item-knob" />
+            </Panel>
+            <Label id="cm_c8_0" class="tcell hidden" text="{s:cm_c8_0}" />
+            <Label id="cm_c8_1" class="tcell hidden" text="{s:cm_c8_1}" />
+            <Label id="cm_c8_2" class="tcell hidden" text="{s:cm_c8_2}" />
+            <Label id="cm_c8_3" class="tcell hidden" text="{s:cm_c8_3}" />
+            <Label id="cm_c8_4" class="tcell hidden" text="{s:cm_c8_4}" />
+            <Label id="cm_c8_5" class="tcell hidden" text="{s:cm_c8_5}" />
+            <Label id="cm_c8_6" class="tcell hidden" text="{s:cm_c8_6}" />
+            <Label id="cm_c8_7" class="tcell hidden" text="{s:cm_c8_7}" />
+            <Label id="cm_c8_8" class="tcell hidden" text="{s:cm_c8_8}" />
+            <Label id="cm_c8_9" class="tcell hidden" text="{s:cm_c8_9}" />
+            <Label id="cm_c8_10" class="tcell hidden" text="{s:cm_c8_10}" />
+            <Label id="cm_c8_11" class="tcell hidden" text="{s:cm_c8_11}" />
+            <Button id="cm_corner8" class="trow-more">
+              <Label class="trow-more-label" text="..." />
+            </Button>
+          </Button>
+          <Button id="cm_item9" class="item hidden">
+            <Label id="cm_name9" class="item-name" text="{s:cm_name9}" />
+            <Button id="cm_dec9" class="item-step">
+              <Label class="item-step-label step-minus" text="-" />
+              <Label class="item-step-label step-prev" text="&lt;" />
+            </Button>
+            <Label id="cm_val9" class="item-value" text="{s:cm_val9}" />
+            <Button id="cm_inc9" class="item-step">
+              <Label class="item-step-label step-plus" text="+" />
+              <Label class="item-step-label step-next" text="&gt;" />
+            </Button>
+            <Panel class="item-switch">
+              <Panel class="item-knob" />
+            </Panel>
+            <Label id="cm_c9_0" class="tcell hidden" text="{s:cm_c9_0}" />
+            <Label id="cm_c9_1" class="tcell hidden" text="{s:cm_c9_1}" />
+            <Label id="cm_c9_2" class="tcell hidden" text="{s:cm_c9_2}" />
+            <Label id="cm_c9_3" class="tcell hidden" text="{s:cm_c9_3}" />
+            <Label id="cm_c9_4" class="tcell hidden" text="{s:cm_c9_4}" />
+            <Label id="cm_c9_5" class="tcell hidden" text="{s:cm_c9_5}" />
+            <Label id="cm_c9_6" class="tcell hidden" text="{s:cm_c9_6}" />
+            <Label id="cm_c9_7" class="tcell hidden" text="{s:cm_c9_7}" />
+            <Label id="cm_c9_8" class="tcell hidden" text="{s:cm_c9_8}" />
+            <Label id="cm_c9_9" class="tcell hidden" text="{s:cm_c9_9}" />
+            <Label id="cm_c9_10" class="tcell hidden" text="{s:cm_c9_10}" />
+            <Label id="cm_c9_11" class="tcell hidden" text="{s:cm_c9_11}" />
+            <Button id="cm_corner9" class="trow-more">
+              <Label class="trow-more-label" text="..." />
+            </Button>
+          </Button>
+          <Button id="cm_item10" class="item hidden">
+            <Label id="cm_name10" class="item-name" text="{s:cm_name10}" />
+            <Button id="cm_dec10" class="item-step">
+              <Label class="item-step-label step-minus" text="-" />
+              <Label class="item-step-label step-prev" text="&lt;" />
+            </Button>
+            <Label id="cm_val10" class="item-value" text="{s:cm_val10}" />
+            <Button id="cm_inc10" class="item-step">
+              <Label class="item-step-label step-plus" text="+" />
+              <Label class="item-step-label step-next" text="&gt;" />
+            </Button>
+            <Panel class="item-switch">
+              <Panel class="item-knob" />
+            </Panel>
+            <Label id="cm_c10_0" class="tcell hidden" text="{s:cm_c10_0}" />
+            <Label id="cm_c10_1" class="tcell hidden" text="{s:cm_c10_1}" />
+            <Label id="cm_c10_2" class="tcell hidden" text="{s:cm_c10_2}" />
+            <Label id="cm_c10_3" class="tcell hidden" text="{s:cm_c10_3}" />
+            <Label id="cm_c10_4" class="tcell hidden" text="{s:cm_c10_4}" />
+            <Label id="cm_c10_5" class="tcell hidden" text="{s:cm_c10_5}" />
+            <Label id="cm_c10_6" class="tcell hidden" text="{s:cm_c10_6}" />
+            <Label id="cm_c10_7" class="tcell hidden" text="{s:cm_c10_7}" />
+            <Label id="cm_c10_8" class="tcell hidden" text="{s:cm_c10_8}" />
+            <Label id="cm_c10_9" class="tcell hidden" text="{s:cm_c10_9}" />
+            <Label id="cm_c10_10" class="tcell hidden" text="{s:cm_c10_10}" />
+            <Label id="cm_c10_11" class="tcell hidden" text="{s:cm_c10_11}" />
+            <Button id="cm_corner10" class="trow-more">
+              <Label class="trow-more-label" text="..." />
+            </Button>
+          </Button>
+          <Button id="cm_item11" class="item hidden">
+            <Label id="cm_name11" class="item-name" text="{s:cm_name11}" />
+            <Button id="cm_dec11" class="item-step">
+              <Label class="item-step-label step-minus" text="-" />
+              <Label class="item-step-label step-prev" text="&lt;" />
+            </Button>
+            <Label id="cm_val11" class="item-value" text="{s:cm_val11}" />
+            <Button id="cm_inc11" class="item-step">
+              <Label class="item-step-label step-plus" text="+" />
+              <Label class="item-step-label step-next" text="&gt;" />
+            </Button>
+            <Panel class="item-switch">
+              <Panel class="item-knob" />
+            </Panel>
+            <Label id="cm_c11_0" class="tcell hidden" text="{s:cm_c11_0}" />
+            <Label id="cm_c11_1" class="tcell hidden" text="{s:cm_c11_1}" />
+            <Label id="cm_c11_2" class="tcell hidden" text="{s:cm_c11_2}" />
+            <Label id="cm_c11_3" class="tcell hidden" text="{s:cm_c11_3}" />
+            <Label id="cm_c11_4" class="tcell hidden" text="{s:cm_c11_4}" />
+            <Label id="cm_c11_5" class="tcell hidden" text="{s:cm_c11_5}" />
+            <Label id="cm_c11_6" class="tcell hidden" text="{s:cm_c11_6}" />
+            <Label id="cm_c11_7" class="tcell hidden" text="{s:cm_c11_7}" />
+            <Label id="cm_c11_8" class="tcell hidden" text="{s:cm_c11_8}" />
+            <Label id="cm_c11_9" class="tcell hidden" text="{s:cm_c11_9}" />
+            <Label id="cm_c11_10" class="tcell hidden" text="{s:cm_c11_10}" />
+            <Label id="cm_c11_11" class="tcell hidden" text="{s:cm_c11_11}" />
+            <Button id="cm_corner11" class="trow-more">
+              <Label class="trow-more-label" text="..." />
+            </Button>
+          </Button>
+          <Button id="cm_item12" class="item hidden">
+            <Label id="cm_name12" class="item-name" text="{s:cm_name12}" />
+            <Button id="cm_dec12" class="item-step">
+              <Label class="item-step-label step-minus" text="-" />
+              <Label class="item-step-label step-prev" text="&lt;" />
+            </Button>
+            <Label id="cm_val12" class="item-value" text="{s:cm_val12}" />
+            <Button id="cm_inc12" class="item-step">
+              <Label class="item-step-label step-plus" text="+" />
+              <Label class="item-step-label step-next" text="&gt;" />
+            </Button>
+            <Panel class="item-switch">
+              <Panel class="item-knob" />
+            </Panel>
+            <Label id="cm_c12_0" class="tcell hidden" text="{s:cm_c12_0}" />
+            <Label id="cm_c12_1" class="tcell hidden" text="{s:cm_c12_1}" />
+            <Label id="cm_c12_2" class="tcell hidden" text="{s:cm_c12_2}" />
+            <Label id="cm_c12_3" class="tcell hidden" text="{s:cm_c12_3}" />
+            <Label id="cm_c12_4" class="tcell hidden" text="{s:cm_c12_4}" />
+            <Label id="cm_c12_5" class="tcell hidden" text="{s:cm_c12_5}" />
+            <Label id="cm_c12_6" class="tcell hidden" text="{s:cm_c12_6}" />
+            <Label id="cm_c12_7" class="tcell hidden" text="{s:cm_c12_7}" />
+            <Label id="cm_c12_8" class="tcell hidden" text="{s:cm_c12_8}" />
+            <Label id="cm_c12_9" class="tcell hidden" text="{s:cm_c12_9}" />
+            <Label id="cm_c12_10" class="tcell hidden" text="{s:cm_c12_10}" />
+            <Label id="cm_c12_11" class="tcell hidden" text="{s:cm_c12_11}" />
+            <Button id="cm_corner12" class="trow-more">
+              <Label class="trow-more-label" text="..." />
+            </Button>
+          </Button>
+          <Button id="cm_item13" class="item hidden">
+            <Label id="cm_name13" class="item-name" text="{s:cm_name13}" />
+            <Button id="cm_dec13" class="item-step">
+              <Label class="item-step-label step-minus" text="-" />
+              <Label class="item-step-label step-prev" text="&lt;" />
+            </Button>
+            <Label id="cm_val13" class="item-value" text="{s:cm_val13}" />
+            <Button id="cm_inc13" class="item-step">
+              <Label class="item-step-label step-plus" text="+" />
+              <Label class="item-step-label step-next" text="&gt;" />
+            </Button>
+            <Panel class="item-switch">
+              <Panel class="item-knob" />
+            </Panel>
+            <Label id="cm_c13_0" class="tcell hidden" text="{s:cm_c13_0}" />
+            <Label id="cm_c13_1" class="tcell hidden" text="{s:cm_c13_1}" />
+            <Label id="cm_c13_2" class="tcell hidden" text="{s:cm_c13_2}" />
+            <Label id="cm_c13_3" class="tcell hidden" text="{s:cm_c13_3}" />
+            <Label id="cm_c13_4" class="tcell hidden" text="{s:cm_c13_4}" />
+            <Label id="cm_c13_5" class="tcell hidden" text="{s:cm_c13_5}" />
+            <Label id="cm_c13_6" class="tcell hidden" text="{s:cm_c13_6}" />
+            <Label id="cm_c13_7" class="tcell hidden" text="{s:cm_c13_7}" />
+            <Label id="cm_c13_8" class="tcell hidden" text="{s:cm_c13_8}" />
+            <Label id="cm_c13_9" class="tcell hidden" text="{s:cm_c13_9}" />
+            <Label id="cm_c13_10" class="tcell hidden" text="{s:cm_c13_10}" />
+            <Label id="cm_c13_11" class="tcell hidden" text="{s:cm_c13_11}" />
+            <Button id="cm_corner13" class="trow-more">
+              <Label class="trow-more-label" text="..." />
+            </Button>
+          </Button>
+          <Button id="cm_item14" class="item hidden">
+            <Label id="cm_name14" class="item-name" text="{s:cm_name14}" />
+            <Button id="cm_dec14" class="item-step">
+              <Label class="item-step-label step-minus" text="-" />
+              <Label class="item-step-label step-prev" text="&lt;" />
+            </Button>
+            <Label id="cm_val14" class="item-value" text="{s:cm_val14}" />
+            <Button id="cm_inc14" class="item-step">
+              <Label class="item-step-label step-plus" text="+" />
+              <Label class="item-step-label step-next" text="&gt;" />
+            </Button>
+            <Panel class="item-switch">
+              <Panel class="item-knob" />
+            </Panel>
+            <Label id="cm_c14_0" class="tcell hidden" text="{s:cm_c14_0}" />
+            <Label id="cm_c14_1" class="tcell hidden" text="{s:cm_c14_1}" />
+            <Label id="cm_c14_2" class="tcell hidden" text="{s:cm_c14_2}" />
+            <Label id="cm_c14_3" class="tcell hidden" text="{s:cm_c14_3}" />
+            <Label id="cm_c14_4" class="tcell hidden" text="{s:cm_c14_4}" />
+            <Label id="cm_c14_5" class="tcell hidden" text="{s:cm_c14_5}" />
+            <Label id="cm_c14_6" class="tcell hidden" text="{s:cm_c14_6}" />
+            <Label id="cm_c14_7" class="tcell hidden" text="{s:cm_c14_7}" />
+            <Label id="cm_c14_8" class="tcell hidden" text="{s:cm_c14_8}" />
+            <Label id="cm_c14_9" class="tcell hidden" text="{s:cm_c14_9}" />
+            <Label id="cm_c14_10" class="tcell hidden" text="{s:cm_c14_10}" />
+            <Label id="cm_c14_11" class="tcell hidden" text="{s:cm_c14_11}" />
+            <Button id="cm_corner14" class="trow-more">
+              <Label class="trow-more-label" text="..." />
+            </Button>
+          </Button>
+          <Button id="cm_item15" class="item hidden">
+            <Label id="cm_name15" class="item-name" text="{s:cm_name15}" />
+            <Button id="cm_dec15" class="item-step">
+              <Label class="item-step-label step-minus" text="-" />
+              <Label class="item-step-label step-prev" text="&lt;" />
+            </Button>
+            <Label id="cm_val15" class="item-value" text="{s:cm_val15}" />
+            <Button id="cm_inc15" class="item-step">
+              <Label class="item-step-label step-plus" text="+" />
+              <Label class="item-step-label step-next" text="&gt;" />
+            </Button>
+            <Panel class="item-switch">
+              <Panel class="item-knob" />
+            </Panel>
+            <Label id="cm_c15_0" class="tcell hidden" text="{s:cm_c15_0}" />
+            <Label id="cm_c15_1" class="tcell hidden" text="{s:cm_c15_1}" />
+            <Label id="cm_c15_2" class="tcell hidden" text="{s:cm_c15_2}" />
+            <Label id="cm_c15_3" class="tcell hidden" text="{s:cm_c15_3}" />
+            <Label id="cm_c15_4" class="tcell hidden" text="{s:cm_c15_4}" />
+            <Label id="cm_c15_5" class="tcell hidden" text="{s:cm_c15_5}" />
+            <Label id="cm_c15_6" class="tcell hidden" text="{s:cm_c15_6}" />
+            <Label id="cm_c15_7" class="tcell hidden" text="{s:cm_c15_7}" />
+            <Label id="cm_c15_8" class="tcell hidden" text="{s:cm_c15_8}" />
+            <Label id="cm_c15_9" class="tcell hidden" text="{s:cm_c15_9}" />
+            <Label id="cm_c15_10" class="tcell hidden" text="{s:cm_c15_10}" />
+            <Label id="cm_c15_11" class="tcell hidden" text="{s:cm_c15_11}" />
+            <Button id="cm_corner15" class="trow-more">
+              <Label class="trow-more-label" text="..." />
+            </Button>
+          </Button>
+          <Button id="cm_item16" class="item hidden">
+            <Label id="cm_name16" class="item-name" text="{s:cm_name16}" />
+            <Button id="cm_dec16" class="item-step">
+              <Label class="item-step-label step-minus" text="-" />
+              <Label class="item-step-label step-prev" text="&lt;" />
+            </Button>
+            <Label id="cm_val16" class="item-value" text="{s:cm_val16}" />
+            <Button id="cm_inc16" class="item-step">
+              <Label class="item-step-label step-plus" text="+" />
+              <Label class="item-step-label step-next" text="&gt;" />
+            </Button>
+            <Panel class="item-switch">
+              <Panel class="item-knob" />
+            </Panel>
+            <Label id="cm_c16_0" class="tcell hidden" text="{s:cm_c16_0}" />
+            <Label id="cm_c16_1" class="tcell hidden" text="{s:cm_c16_1}" />
+            <Label id="cm_c16_2" class="tcell hidden" text="{s:cm_c16_2}" />
+            <Label id="cm_c16_3" class="tcell hidden" text="{s:cm_c16_3}" />
+            <Label id="cm_c16_4" class="tcell hidden" text="{s:cm_c16_4}" />
+            <Label id="cm_c16_5" class="tcell hidden" text="{s:cm_c16_5}" />
+            <Label id="cm_c16_6" class="tcell hidden" text="{s:cm_c16_6}" />
+            <Label id="cm_c16_7" class="tcell hidden" text="{s:cm_c16_7}" />
+            <Label id="cm_c16_8" class="tcell hidden" text="{s:cm_c16_8}" />
+            <Label id="cm_c16_9" class="tcell hidden" text="{s:cm_c16_9}" />
+            <Label id="cm_c16_10" class="tcell hidden" text="{s:cm_c16_10}" />
+            <Label id="cm_c16_11" class="tcell hidden" text="{s:cm_c16_11}" />
+            <Button id="cm_corner16" class="trow-more">
+              <Label class="trow-more-label" text="..." />
+            </Button>
+          </Button>
+          <Button id="cm_item17" class="item hidden">
+            <Label id="cm_name17" class="item-name" text="{s:cm_name17}" />
+            <Button id="cm_dec17" class="item-step">
+              <Label class="item-step-label step-minus" text="-" />
+              <Label class="item-step-label step-prev" text="&lt;" />
+            </Button>
+            <Label id="cm_val17" class="item-value" text="{s:cm_val17}" />
+            <Button id="cm_inc17" class="item-step">
+              <Label class="item-step-label step-plus" text="+" />
+              <Label class="item-step-label step-next" text="&gt;" />
+            </Button>
+            <Panel class="item-switch">
+              <Panel class="item-knob" />
+            </Panel>
+            <Label id="cm_c17_0" class="tcell hidden" text="{s:cm_c17_0}" />
+            <Label id="cm_c17_1" class="tcell hidden" text="{s:cm_c17_1}" />
+            <Label id="cm_c17_2" class="tcell hidden" text="{s:cm_c17_2}" />
+            <Label id="cm_c17_3" class="tcell hidden" text="{s:cm_c17_3}" />
+            <Label id="cm_c17_4" class="tcell hidden" text="{s:cm_c17_4}" />
+            <Label id="cm_c17_5" class="tcell hidden" text="{s:cm_c17_5}" />
+            <Label id="cm_c17_6" class="tcell hidden" text="{s:cm_c17_6}" />
+            <Label id="cm_c17_7" class="tcell hidden" text="{s:cm_c17_7}" />
+            <Label id="cm_c17_8" class="tcell hidden" text="{s:cm_c17_8}" />
+            <Label id="cm_c17_9" class="tcell hidden" text="{s:cm_c17_9}" />
+            <Label id="cm_c17_10" class="tcell hidden" text="{s:cm_c17_10}" />
+            <Label id="cm_c17_11" class="tcell hidden" text="{s:cm_c17_11}" />
+            <Button id="cm_corner17" class="trow-more">
+              <Label class="trow-more-label" text="..." />
+            </Button>
+          </Button>
+        </Panel>
       </Panel>
-
       <Panel id="cm_step" class="popup step-popup hidden">
         <Panel class="window-header">
           <Label id="cm_step_title" class="popup-title" text="{s:cm_step_title}" />
@@ -1311,7 +706,6 @@
           <Button id="cm_step_b3" class="step-btn"><Label id="cm_step_l3" class="step-btn-label" text="{s:cm_step_l3}" /></Button>
         </Panel>
       </Panel>
-
       <Panel id="cm_list" class="popup list-popup hidden">
         <Panel class="window-header">
           <Label id="cm_list_title" class="popup-title" text="{s:cm_list_title}" />
@@ -1319,58 +713,182 @@
         </Panel>
         <Panel class="list-rows">
           <Button id="cm_li0" class="li hidden">
-            <Label id="cm_li_lbl0" class="li-label" text="{s:cm_li_lbl0}" />
+            <Panel class="li-dot" />
+            <Panel id="cm_li_img0" class="li-img" />
+            <Panel class="li-text">
+              <Label id="cm_li_lbl0" class="li-label" text="{s:cm_li_lbl0}" />
+              <Label id="cm_li_sub0" class="li-sub" text="{s:cm_li_sub0}" />
+            </Panel>
           </Button>
           <Button id="cm_li1" class="li hidden">
-            <Label id="cm_li_lbl1" class="li-label" text="{s:cm_li_lbl1}" />
+            <Panel class="li-dot" />
+            <Panel id="cm_li_img1" class="li-img" />
+            <Panel class="li-text">
+              <Label id="cm_li_lbl1" class="li-label" text="{s:cm_li_lbl1}" />
+              <Label id="cm_li_sub1" class="li-sub" text="{s:cm_li_sub1}" />
+            </Panel>
           </Button>
           <Button id="cm_li2" class="li hidden">
-            <Label id="cm_li_lbl2" class="li-label" text="{s:cm_li_lbl2}" />
+            <Panel class="li-dot" />
+            <Panel id="cm_li_img2" class="li-img" />
+            <Panel class="li-text">
+              <Label id="cm_li_lbl2" class="li-label" text="{s:cm_li_lbl2}" />
+              <Label id="cm_li_sub2" class="li-sub" text="{s:cm_li_sub2}" />
+            </Panel>
           </Button>
           <Button id="cm_li3" class="li hidden">
-            <Label id="cm_li_lbl3" class="li-label" text="{s:cm_li_lbl3}" />
+            <Panel class="li-dot" />
+            <Panel id="cm_li_img3" class="li-img" />
+            <Panel class="li-text">
+              <Label id="cm_li_lbl3" class="li-label" text="{s:cm_li_lbl3}" />
+              <Label id="cm_li_sub3" class="li-sub" text="{s:cm_li_sub3}" />
+            </Panel>
           </Button>
           <Button id="cm_li4" class="li hidden">
-            <Label id="cm_li_lbl4" class="li-label" text="{s:cm_li_lbl4}" />
+            <Panel class="li-dot" />
+            <Panel id="cm_li_img4" class="li-img" />
+            <Panel class="li-text">
+              <Label id="cm_li_lbl4" class="li-label" text="{s:cm_li_lbl4}" />
+              <Label id="cm_li_sub4" class="li-sub" text="{s:cm_li_sub4}" />
+            </Panel>
           </Button>
           <Button id="cm_li5" class="li hidden">
-            <Label id="cm_li_lbl5" class="li-label" text="{s:cm_li_lbl5}" />
+            <Panel class="li-dot" />
+            <Panel id="cm_li_img5" class="li-img" />
+            <Panel class="li-text">
+              <Label id="cm_li_lbl5" class="li-label" text="{s:cm_li_lbl5}" />
+              <Label id="cm_li_sub5" class="li-sub" text="{s:cm_li_sub5}" />
+            </Panel>
           </Button>
           <Button id="cm_li6" class="li hidden">
-            <Label id="cm_li_lbl6" class="li-label" text="{s:cm_li_lbl6}" />
+            <Panel class="li-dot" />
+            <Panel id="cm_li_img6" class="li-img" />
+            <Panel class="li-text">
+              <Label id="cm_li_lbl6" class="li-label" text="{s:cm_li_lbl6}" />
+              <Label id="cm_li_sub6" class="li-sub" text="{s:cm_li_sub6}" />
+            </Panel>
           </Button>
           <Button id="cm_li7" class="li hidden">
-            <Label id="cm_li_lbl7" class="li-label" text="{s:cm_li_lbl7}" />
+            <Panel class="li-dot" />
+            <Panel id="cm_li_img7" class="li-img" />
+            <Panel class="li-text">
+              <Label id="cm_li_lbl7" class="li-label" text="{s:cm_li_lbl7}" />
+              <Label id="cm_li_sub7" class="li-sub" text="{s:cm_li_sub7}" />
+            </Panel>
           </Button>
           <Button id="cm_li8" class="li hidden">
-            <Label id="cm_li_lbl8" class="li-label" text="{s:cm_li_lbl8}" />
+            <Panel class="li-dot" />
+            <Panel id="cm_li_img8" class="li-img" />
+            <Panel class="li-text">
+              <Label id="cm_li_lbl8" class="li-label" text="{s:cm_li_lbl8}" />
+              <Label id="cm_li_sub8" class="li-sub" text="{s:cm_li_sub8}" />
+            </Panel>
           </Button>
           <Button id="cm_li9" class="li hidden">
-            <Label id="cm_li_lbl9" class="li-label" text="{s:cm_li_lbl9}" />
+            <Panel class="li-dot" />
+            <Panel id="cm_li_img9" class="li-img" />
+            <Panel class="li-text">
+              <Label id="cm_li_lbl9" class="li-label" text="{s:cm_li_lbl9}" />
+              <Label id="cm_li_sub9" class="li-sub" text="{s:cm_li_sub9}" />
+            </Panel>
           </Button>
           <Button id="cm_li10" class="li hidden">
-            <Label id="cm_li_lbl10" class="li-label" text="{s:cm_li_lbl10}" />
+            <Panel class="li-dot" />
+            <Panel id="cm_li_img10" class="li-img" />
+            <Panel class="li-text">
+              <Label id="cm_li_lbl10" class="li-label" text="{s:cm_li_lbl10}" />
+              <Label id="cm_li_sub10" class="li-sub" text="{s:cm_li_sub10}" />
+            </Panel>
           </Button>
           <Button id="cm_li11" class="li hidden">
-            <Label id="cm_li_lbl11" class="li-label" text="{s:cm_li_lbl11}" />
+            <Panel class="li-dot" />
+            <Panel id="cm_li_img11" class="li-img" />
+            <Panel class="li-text">
+              <Label id="cm_li_lbl11" class="li-label" text="{s:cm_li_lbl11}" />
+              <Label id="cm_li_sub11" class="li-sub" text="{s:cm_li_sub11}" />
+            </Panel>
           </Button>
           <Button id="cm_li12" class="li hidden">
-            <Label id="cm_li_lbl12" class="li-label" text="{s:cm_li_lbl12}" />
+            <Panel class="li-dot" />
+            <Panel id="cm_li_img12" class="li-img" />
+            <Panel class="li-text">
+              <Label id="cm_li_lbl12" class="li-label" text="{s:cm_li_lbl12}" />
+              <Label id="cm_li_sub12" class="li-sub" text="{s:cm_li_sub12}" />
+            </Panel>
           </Button>
           <Button id="cm_li13" class="li hidden">
-            <Label id="cm_li_lbl13" class="li-label" text="{s:cm_li_lbl13}" />
+            <Panel class="li-dot" />
+            <Panel id="cm_li_img13" class="li-img" />
+            <Panel class="li-text">
+              <Label id="cm_li_lbl13" class="li-label" text="{s:cm_li_lbl13}" />
+              <Label id="cm_li_sub13" class="li-sub" text="{s:cm_li_sub13}" />
+            </Panel>
           </Button>
           <Button id="cm_li14" class="li hidden">
-            <Label id="cm_li_lbl14" class="li-label" text="{s:cm_li_lbl14}" />
+            <Panel class="li-dot" />
+            <Panel id="cm_li_img14" class="li-img" />
+            <Panel class="li-text">
+              <Label id="cm_li_lbl14" class="li-label" text="{s:cm_li_lbl14}" />
+              <Label id="cm_li_sub14" class="li-sub" text="{s:cm_li_sub14}" />
+            </Panel>
           </Button>
           <Button id="cm_li15" class="li hidden">
-            <Label id="cm_li_lbl15" class="li-label" text="{s:cm_li_lbl15}" />
+            <Panel class="li-dot" />
+            <Panel id="cm_li_img15" class="li-img" />
+            <Panel class="li-text">
+              <Label id="cm_li_lbl15" class="li-label" text="{s:cm_li_lbl15}" />
+              <Label id="cm_li_sub15" class="li-sub" text="{s:cm_li_sub15}" />
+            </Panel>
           </Button>
         </Panel>
         <Panel class="popup-nav">
-          <Button id="cm_list_prev" class="popup-btn"><Label class="popup-btn-label" text="&lt;" /></Button>
+          <Button id="cm_list_prev" class="pager-btn pager-prev" />
           <Label id="cm_list_page" class="popup-page" text="{s:cm_list_page}" />
-          <Button id="cm_list_next" class="popup-btn"><Label class="popup-btn-label" text="&gt;" /></Button>
+          <Button id="cm_list_next" class="pager-btn pager-next" />
+        </Panel>
+      </Panel>
+      <Panel id="cm_jump" class="popup jump-popup hidden">
+        <Panel class="window-header">
+          <Label id="cm_jump_title" class="popup-title" text="{s:cm_jump_title}" />
+          <Button id="cm_jump_close" class="close-btn" />
+        </Panel>
+        <Panel class="jump-grid">
+          <Button id="cm_jump_b0" class="jump-btn hidden"><Label id="cm_jump_l0" class="jump-label" text="{s:cm_jump_l0}" /></Button>
+          <Button id="cm_jump_b1" class="jump-btn hidden"><Label id="cm_jump_l1" class="jump-label" text="{s:cm_jump_l1}" /></Button>
+          <Button id="cm_jump_b2" class="jump-btn hidden"><Label id="cm_jump_l2" class="jump-label" text="{s:cm_jump_l2}" /></Button>
+          <Button id="cm_jump_b3" class="jump-btn hidden"><Label id="cm_jump_l3" class="jump-label" text="{s:cm_jump_l3}" /></Button>
+          <Button id="cm_jump_b4" class="jump-btn hidden"><Label id="cm_jump_l4" class="jump-label" text="{s:cm_jump_l4}" /></Button>
+          <Button id="cm_jump_b5" class="jump-btn hidden"><Label id="cm_jump_l5" class="jump-label" text="{s:cm_jump_l5}" /></Button>
+          <Button id="cm_jump_b6" class="jump-btn hidden"><Label id="cm_jump_l6" class="jump-label" text="{s:cm_jump_l6}" /></Button>
+          <Button id="cm_jump_b7" class="jump-btn hidden"><Label id="cm_jump_l7" class="jump-label" text="{s:cm_jump_l7}" /></Button>
+          <Button id="cm_jump_b8" class="jump-btn hidden"><Label id="cm_jump_l8" class="jump-label" text="{s:cm_jump_l8}" /></Button>
+          <Button id="cm_jump_b9" class="jump-btn hidden"><Label id="cm_jump_l9" class="jump-label" text="{s:cm_jump_l9}" /></Button>
+          <Button id="cm_jump_b10" class="jump-btn hidden"><Label id="cm_jump_l10" class="jump-label" text="{s:cm_jump_l10}" /></Button>
+          <Button id="cm_jump_b11" class="jump-btn hidden"><Label id="cm_jump_l11" class="jump-label" text="{s:cm_jump_l11}" /></Button>
+          <Button id="cm_jump_b12" class="jump-btn hidden"><Label id="cm_jump_l12" class="jump-label" text="{s:cm_jump_l12}" /></Button>
+          <Button id="cm_jump_b13" class="jump-btn hidden"><Label id="cm_jump_l13" class="jump-label" text="{s:cm_jump_l13}" /></Button>
+          <Button id="cm_jump_b14" class="jump-btn hidden"><Label id="cm_jump_l14" class="jump-label" text="{s:cm_jump_l14}" /></Button>
+          <Button id="cm_jump_b15" class="jump-btn hidden"><Label id="cm_jump_l15" class="jump-label" text="{s:cm_jump_l15}" /></Button>
+          <Button id="cm_jump_b16" class="jump-btn hidden"><Label id="cm_jump_l16" class="jump-label" text="{s:cm_jump_l16}" /></Button>
+          <Button id="cm_jump_b17" class="jump-btn hidden"><Label id="cm_jump_l17" class="jump-label" text="{s:cm_jump_l17}" /></Button>
+          <Button id="cm_jump_b18" class="jump-btn hidden"><Label id="cm_jump_l18" class="jump-label" text="{s:cm_jump_l18}" /></Button>
+          <Button id="cm_jump_b19" class="jump-btn hidden"><Label id="cm_jump_l19" class="jump-label" text="{s:cm_jump_l19}" /></Button>
+          <Button id="cm_jump_b20" class="jump-btn hidden"><Label id="cm_jump_l20" class="jump-label" text="{s:cm_jump_l20}" /></Button>
+          <Button id="cm_jump_b21" class="jump-btn hidden"><Label id="cm_jump_l21" class="jump-label" text="{s:cm_jump_l21}" /></Button>
+          <Button id="cm_jump_b22" class="jump-btn hidden"><Label id="cm_jump_l22" class="jump-label" text="{s:cm_jump_l22}" /></Button>
+          <Button id="cm_jump_b23" class="jump-btn hidden"><Label id="cm_jump_l23" class="jump-label" text="{s:cm_jump_l23}" /></Button>
+          <Button id="cm_jump_b24" class="jump-btn hidden"><Label id="cm_jump_l24" class="jump-label" text="{s:cm_jump_l24}" /></Button>
+          <Button id="cm_jump_b25" class="jump-btn hidden"><Label id="cm_jump_l25" class="jump-label" text="{s:cm_jump_l25}" /></Button>
+          <Button id="cm_jump_b26" class="jump-btn hidden"><Label id="cm_jump_l26" class="jump-label" text="{s:cm_jump_l26}" /></Button>
+          <Button id="cm_jump_b27" class="jump-btn hidden"><Label id="cm_jump_l27" class="jump-label" text="{s:cm_jump_l27}" /></Button>
+          <Button id="cm_jump_b28" class="jump-btn hidden"><Label id="cm_jump_l28" class="jump-label" text="{s:cm_jump_l28}" /></Button>
+          <Button id="cm_jump_b29" class="jump-btn hidden"><Label id="cm_jump_l29" class="jump-label" text="{s:cm_jump_l29}" /></Button>
+          <Button id="cm_jump_b30" class="jump-btn hidden"><Label id="cm_jump_l30" class="jump-label" text="{s:cm_jump_l30}" /></Button>
+          <Button id="cm_jump_b31" class="jump-btn hidden"><Label id="cm_jump_l31" class="jump-label" text="{s:cm_jump_l31}" /></Button>
+          <Button id="cm_jump_b32" class="jump-btn hidden"><Label id="cm_jump_l32" class="jump-label" text="{s:cm_jump_l32}" /></Button>
+          <Button id="cm_jump_b33" class="jump-btn hidden"><Label id="cm_jump_l33" class="jump-label" text="{s:cm_jump_l33}" /></Button>
+          <Button id="cm_jump_b34" class="jump-btn hidden"><Label id="cm_jump_l34" class="jump-label" text="{s:cm_jump_l34}" /></Button>
+          <Button id="cm_jump_b35" class="jump-btn hidden"><Label id="cm_jump_l35" class="jump-label" text="{s:cm_jump_l35}" /></Button>
         </Panel>
       </Panel>
       <Panel id="cm_preview" class="popup preview-popup hidden">

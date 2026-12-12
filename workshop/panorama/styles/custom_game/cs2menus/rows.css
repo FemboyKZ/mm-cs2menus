@@ -1,0 +1,256 @@
+/* The list's headings, cells and details button, for a menu with columns.
+   The window, toolbar, rows and popups come from menu.css.
+   Slot counts match panorama_hud.h. */
+
+/* --- the headings. The first fills what the cells leave, the others are as wide as their cells:
+   w<cells> of 26, after the 18 that sets their cells apart --- */
+
+.thead {
+	flow-children: right;
+	width: 100%;
+	height: 24px;
+	padding: 0px 8px 0px 12px;
+	border-bottom: 1px solid #ffffff1f;
+}
+
+.thead.hidden {
+	visibility: collapse;
+}
+
+#cm_root.collapsed .thead {
+	visibility: collapse;
+}
+
+.thead-col {
+	flow-children: right;
+	height: 100%;
+	margin-left: 18px;
+}
+
+.thead-col.hidden {
+	visibility: collapse;
+}
+
+#cm_head0 {
+	width: fill-parent-flow(1);
+	margin-left: 0px;
+}
+
+.thead-col.w1 {
+	width: 26px;
+}
+
+.thead-col.w2 {
+	width: 52px;
+}
+
+.thead-col.w3 {
+	width: 78px;
+}
+
+.thead-col.w4 {
+	width: 104px;
+}
+
+.thead-col.w5 {
+	width: 130px;
+}
+
+.thead-col.w6 {
+	width: 156px;
+}
+
+.thead-col.w7 {
+	width: 182px;
+}
+
+.thead-col.w8 {
+	width: 208px;
+}
+
+.thead-col.w9 {
+	width: 234px;
+}
+
+.thead-col.w10 {
+	width: 260px;
+}
+
+.thead-col.w11 {
+	width: 286px;
+}
+
+.thead-col.w12 {
+	width: 312px;
+}
+
+/* Over the middle of its cells, as their badges are. The column flows right, which ignores horizontal-align:
+   the label takes the width the sort arrow leaves and centers its text. */
+.thead-label {
+	width: fill-parent-flow(1);
+	vertical-align: center;
+	text-align: center;
+	font-size: 12px;
+	font-weight: bold;
+	letter-spacing: 1px;
+	text-transform: uppercase;
+	white-space: nowrap;
+	color: #ffffff8f;
+}
+
+/* The first heading's arrow follows its label, not the far end of the names' width. */
+#cm_head0 .thead-label {
+	width: fit-children;
+	text-align: left;
+}
+
+.thead-col.button:hover .thead-label {
+	color: #ffffff;
+}
+
+.thead-col.asc .thead-label {
+	color: #ffffff;
+}
+
+.thead-col.desc .thead-label {
+	color: #ffffff;
+}
+
+.thead-arrow {
+	visibility: collapse;
+	width: 8px;
+	height: 8px;
+	margin-left: 5px;
+	vertical-align: center;
+	background-size: 8px 8px;
+	background-repeat: no-repeat;
+	wash-color: #ffffff;
+}
+
+.thead-col.asc .thead-arrow {
+	visibility: visible;
+	background-image: url("s2r://panorama/images/control_icons/arrow_solid_up_png.vtex");
+}
+
+.thead-col.desc .thead-arrow {
+	visibility: visible;
+	background-image: url("s2r://panorama/images/control_icons/arrow_solid_down_png.vtex");
+}
+
+/* One width whatever is in it, two digits at most: 24 and 1px each side, a badge's or not, so rows line up. */
+.tcell {
+	width: 24px;
+	margin: 0px 1px;
+	vertical-align: center;
+	font-size: 16px;
+	text-align: center;
+	white-space: nowrap;
+}
+
+.tcell.first {
+	margin-left: 19px;
+}
+
+/* A toned cell, like a tier: its digit on a small pill. */
+.tcell.badge {
+	height: 20px;
+	padding-top: 1px;
+	border-radius: 3px;
+	font-size: 14px;
+	font-weight: bold;
+	background-color: #ffffff14;
+}
+
+/* The tier scale on a badge: ten colors apart from each other and readable on its pill,
+   which the text palette's aren't (its 4 and 5, its 7 and 8 are one color, its reds dark). */
+.tcell.tier1 {
+	color: #7ce07c;
+}
+.tcell.tier2 {
+	color: #3fbf5a;
+}
+.tcell.tier3 {
+	color: #a8d030;
+}
+.tcell.tier4 {
+	color: #f2e640;
+}
+.tcell.tier5 {
+	color: #ffc23a;
+}
+.tcell.tier6 {
+	color: #ff9640;
+}
+.tcell.tier7 {
+	color: #ff6a45;
+}
+.tcell.tier8 {
+	color: #ff4062;
+}
+.tcell.tier9 {
+	color: #e058d0;
+}
+.tcell.tier10 {
+	color: #a878ff;
+}
+
+.tcell.hidden {
+	visibility: collapse;
+}
+
+/* The button for a row's details.
+   While any row of the menu has them the root is "more" and every row keeps the button's place,
+   unseen without "on", so the cells stay in line. The headings give up as much. */
+.trow-more {
+	visibility: collapse;
+	width: 26px;
+	height: 19px;
+	margin-left: 8px;
+	vertical-align: center;
+	border-radius: 3px;
+	opacity: 0;
+	background-color: #ffffff14;
+	transition-property: background-color;
+	transition-duration: 0.05s;
+}
+
+.more .trow-more {
+	visibility: visible;
+}
+
+.trow-more.on {
+	opacity: 1;
+}
+
+.trow-more.on:hover {
+	background-color: #ffffff40;
+}
+
+.trow-more-label {
+	horizontal-align: center;
+	vertical-align: center;
+	font-size: 13px;
+	font-weight: bold;
+}
+
+.more .thead {
+	padding-right: 42px;
+}
+
+/* --- sounds, on when the server adds "snd" to cm_root --- */
+
+.snd .thead-col.button:hover {
+	sound: "UIPanorama.generic_button_rollover";
+}
+
+.snd .thead-col.button:active {
+	sound: "UIPanorama.generic_button_press";
+}
+
+.snd .trow-more.on:hover {
+	sound: "UIPanorama.generic_button_rollover";
+}
+
+.snd .trow-more.on:active {
+	sound: "UIPanorama.generic_button_press";
+}

@@ -202,6 +202,28 @@
 	height: 128px;
 }
 
+/* A button without an image on such a row: its name and subtext together in the middle rather than 128px apart.
+   A margin moves a centered label by half of itself. */
+.sbtn.tall.valued .sbtn-name,
+.sbtn.tall.valued .sbtn-tag {
+	margin-bottom: 20px;
+}
+
+.sbtn.tall.valued .sbtn-sub {
+	vertical-align: center;
+	margin-top: 30px;
+}
+
+.sbtn.tall.two .sbtn-name {
+	vertical-align: center;
+	margin: 0px 0px 20px 6px;
+}
+
+.sbtn.tall.two .sbtn-tag {
+	vertical-align: center;
+	margin-top: 0px;
+}
+
 .sbtn.pic .sbtn-tile {
 	visibility: visible;
 }
@@ -221,12 +243,13 @@
 }
 
 .sbtn-iname {
-	max-width: 100%;
-	horizontal-align: center;
+	width: 100%;
+	max-height: 34px;
 	margin-top: 2px;
+	padding: 0px 4px;
 	font-size: 13px;
-	white-space: nowrap;
-	text-overflow: shrink;
+	text-align: center;
+	text-overflow: ellipsis;
 }
 
 .sbtn-isub {

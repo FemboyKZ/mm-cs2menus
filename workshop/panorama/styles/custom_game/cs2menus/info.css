@@ -1,4 +1,4 @@
-/* The info card: what's being edited, under the showcase's image and under the studio's control panel.
+/* The info card: what's being edited, under the showcase's image and atop the studio's left box.
    The server sets text and classes only, so every length is a w-<percent> class, generated below. */
 
 .info-card {
@@ -160,7 +160,7 @@
 }
 
 /* Two/line: the showcase's card is its image's 416 wide. A line filled to the pixel wraps early, so two rows leave a few over.
-   The value takes what the label leaves of the row. */
+   The value follows its label, right-aligned it ended mid-card in a line's first row. */
 .info-row {
 	width: 206px;
 	padding: 3px 0px;
@@ -175,15 +175,15 @@
 
 .info-rv {
 	width: fill-parent-flow(1);
-	margin: 0px 14px 0px 10px;
+	margin: 0px 14px 0px 8px;
 	font-size: 14px;
 	font-weight: bold;
-	text-align: right;
+	text-align: left;
 	white-space: nowrap;
 	text-overflow: ellipsis;
 }
 
-/* The second row of a line: its value ends at the card's edge, less the 2px that keep the line from wrapping. */
+/* The second row of a line: its value may run to the card's edge, less the 2px that keep the line from wrapping. */
 .info-row.end {
 	width: 208px;
 }

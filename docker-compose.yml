@@ -2,6 +2,8 @@ services:
   build:
     image: ghcr.io/femboykz/build-containers:steamrt3
     working_dir: /app
+    environment:
+      - CS2MENUS_BUILD_EXAMPLES
     volumes:
       - .:/app
       - ./output:/app/build

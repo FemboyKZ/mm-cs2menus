@@ -1,22 +1,12 @@
 // Test consumer for the CS2Menus C++ interface.
 //
-// Acquires the interface via Metamod's factory, then drives the API from chat.
-// Demonstrates the acquire/re-resolve dance, submenus, select/end callbacks,
-// and the SetExternalBusy coordination hook.
+// Drives the API from chat through CS2MenusClient, which keeps the interface resolved and closes this plugin's menus on unload.
+// Shows MenuSpec with its callbacks, Push and Update, BeginInput and SetExternalBusy.
 //
 // Chat commands (typed by any player):
-//   !cs2menu   - open the basic demo menu (submenu, select/end callbacks)
-//   !cs2styled - open an HTML menu exercising the style/key/label/item API
-//   !cs2all    - DisplayMenuToAll the demo menu to every connected player
+//   !cs2menu   - every item kind and tone, and a way into every layout, the messages and the input field
 //   !cs2cancel - CancelMenu on the caller's open menu
-//   !cs2clear  - RemoveAllItems on a dedicated menu, repopulate it, then show it
-//   !cs2theme  - stay-open menu, each row cycles item size/font/color on select
-//   !cs2icon   - icon diagnostics: SetItemIcon vs raw <img>, sized vs unsized
-//   !cs2info   - dump the getter API for the caller's state to the console
-//   !cs2busy   - toggle SetExternalBusy for the caller
-//
-// Between them the commands touch every method ICS2Menus003 had,
-// so this doubles as a smoke test for the interface surface.
+//   !cs2busy   - SetExternalBusy on for the caller, !cs2free off
 //
 // Build: wired in as an extra target by examples/metamod/AMBuilder,
 // reusing the cs2menus SDK setup. Not shipped in releases (PackageScript ignores it).
@@ -29,42 +19,25 @@
 #include <engine2/inetworkserverservice.h>
 #include <engine2/networkgameserverbase.h>
 
+#include <algorithm>
 #include <cstdio>
 #include <cstring>
+#include <string>
+#include <vector>
 
-#include "interfaces/cs2menus/ics2menus.h"
+#include "interfaces/cs2menus/menus_client.h"
 
 #define CONSUMER_MAXPLAYERS 64
 
 PLUGIN_GLOBALVARS();
 
-static ICvar *g_pICvar = nullptr;
-static ICS2Menus *g_pMenus = nullptr;
-
-static MenuHandle g_DemoMenu = kInvalidMenuHandle;
-static MenuHandle g_SubMenu = kInvalidMenuHandle;
-static MenuHandle g_StyledMenu = kInvalidMenuHandle;
-static MenuHandle g_ClearMenu = kInvalidMenuHandle;
-static MenuHandle g_ThemeMenu = kInvalidMenuHandle;
-static MenuHandle g_IconMenu = kInvalidMenuHandle;
-
-// Bumped on each styled-menu pick so a normal row's selection is visible (it lands in the title).
-static int g_styledPicks = 0;
-
-// One image source reused by the icon test. Swap for your own asset to test other formats.
-static const char *const kIconUrl = "https://github.githubassets.com/favicons/favicon.png";
-
-// Style values the theme menu cycles through on select, so you can eyeball that each one renders.
-static const char *const kSizeTokens[] = {"xs", "s", "sm", "m", "ml", "l", "xl", "xxl", "xxxl"};
-static const char *const kFontFaces[] = {"", "stratum-bold", "stratum-light-italic", "mono-spaced-font-bold",
-										 "stratum-black text-uppercase text-shadow-basic"};
-static const char *const kItemColors[] = {"#FFFFFF", "#ff2ee7", "#00d8ff", "#ffcc00", "#39ff14"};
-static constexpr int kSizeCount = static_cast<int>(sizeof(kSizeTokens) / sizeof(kSizeTokens[0]));
-static constexpr int kFontCount = static_cast<int>(sizeof(kFontFaces) / sizeof(kFontFaces[0]));
-static constexpr int kColorCount = static_cast<int>(sizeof(kItemColors) / sizeof(kItemColors[0]));
-static int g_sizeIdx = 3; // "m"
-static int g_fontIdx = 0;
-static int g_colorIdx = 0;
+ICvar *g_pICvar = nullptr;
+static CS2MenusClient g_menus;
+static bool g_busy[CONSUMER_MAXPLAYERS + 1] = {};
+static MenuHandle g_demo[CONSUMER_MAXPLAYERS + 1] = {};
+static int g_picks[CONSUMER_MAXPLAYERS + 1] = {};
+static bool g_typing[CONSUMER_MAXPLAYERS + 1] = {};
+static std::string g_typed[CONSUMER_MAXPLAYERS + 1];
 
 class ConsumerPlugin : public ISmmPlugin, public IMetamodListener
 {
@@ -79,14 +52,6 @@ public:
 	void OnPluginUnload(PluginId id) override;
 
 	KHook::Return<void> Hook_DispatchConCommand(ICvar *, ConCommandRef cmd, const CCommandContext &ctx, const CCommand &args);
-
-	void BuildMenu();
-	void BuildStyledMenu();
-	void BuildClearMenu();
-	void BuildThemeMenu();
-	void BuildIconMenu();
-	void DumpInfo(int slot);
-	void DropMenus();
 
 	const char *GetAuthor() override
 	{
@@ -115,7 +80,7 @@ public:
 
 	const char *GetVersion() override
 	{
-		return "1.0.2";
+		return "2.0.0";
 	}
 
 	const char *GetDate() override
@@ -146,8 +111,8 @@ bool ConsumerPlugin::Load(PluginId id, ISmmAPI *ismm, char *error, size_t maxlen
 	g_SMAPI->AddListener(this, this);
 	m_DispatchConCommand.Add(g_pICvar);
 
-	g_pMenus = (ICS2Menus *)g_SMAPI->MetaFactory(CS2MENUS_INTERFACE, nullptr, nullptr);
-	if (!g_pMenus)
+	g_menus.Refresh();
+	if (!g_menus)
 	{
 		META_CONPRINTF("[CS2Menus-test] cs2menus not loaded yet, will resolve on plugin load.\n");
 	}
@@ -159,347 +124,314 @@ bool ConsumerPlugin::Load(PluginId id, ISmmAPI *ismm, char *error, size_t maxlen
 bool ConsumerPlugin::Unload(char * /*error*/, size_t /*maxlen*/)
 {
 	m_DispatchConCommand.Remove(g_pICvar);
-
-	// Destroy everything we created so cs2menus never calls our (soon-gone) lambdas.
-	DropMenus();
+	// The slots this plugin made busy would refuse every plugin's menus until their players reconnect.
+	const bool menus = g_menus.Revalidate();
+	for (int slot = 0; menus && slot < CONSUMER_MAXPLAYERS; slot++)
+	{
+		if (g_busy[slot])
+		{
+			g_menus->SetExternalBusy(slot, false);
+		}
+	}
+	// Ends this plugin's menus while their callbacks can still run.
+	g_menus.Shutdown();
 	return true;
 }
 
 void ConsumerPlugin::OnPluginLoad(PluginId /*id*/)
 {
-	// cs2menus may have just loaded. Resolve and (re)build lazily on next use.
-	if (!g_pMenus)
-	{
-		g_pMenus = (ICS2Menus *)g_SMAPI->MetaFactory(CS2MENUS_INTERFACE, nullptr, nullptr);
-		g_DemoMenu = kInvalidMenuHandle;
-		g_SubMenu = kInvalidMenuHandle;
-		g_StyledMenu = kInvalidMenuHandle;
-		g_ClearMenu = kInvalidMenuHandle;
-		g_ThemeMenu = kInvalidMenuHandle;
-		g_IconMenu = kInvalidMenuHandle;
-	}
+	g_menus.Refresh();
 }
 
 void ConsumerPlugin::OnPluginUnload(PluginId /*id*/)
 {
-	// If cs2menus went away, drop our now-invalid pointer and handles.
-	ICS2Menus *current = (ICS2Menus *)g_SMAPI->MetaFactory(CS2MENUS_INTERFACE, nullptr, nullptr);
-	if (!current)
+	// Handles of an unloaded cs2menus mean nothing to the next one.
+	if (g_menus.Refresh() == mmu::BridgeChange::Unloaded)
 	{
-		g_pMenus = nullptr;
-		g_DemoMenu = kInvalidMenuHandle;
-		g_SubMenu = kInvalidMenuHandle;
-		g_StyledMenu = kInvalidMenuHandle;
-		g_ClearMenu = kInvalidMenuHandle;
-		g_ThemeMenu = kInvalidMenuHandle;
-		g_IconMenu = kInvalidMenuHandle;
-	}
-}
-
-void ConsumerPlugin::BuildMenu()
-{
-	if (!g_pMenus || g_DemoMenu != kInvalidMenuHandle)
-	{
-		return;
-	}
-
-	g_SubMenu = g_pMenus->CreateMenu(MenuType::Default, "Submenu", nullptr);
-	g_pMenus->AddItem(g_SubMenu, "Sub A", "sub_a", false);
-	g_pMenus->AddItem(g_SubMenu, "Sub B", "sub_b", false);
-
-	g_DemoMenu = g_pMenus->CreateMenu(MenuType::Default, "\x04CS2Menus native demo", [](MenuHandle menu, int slot, int item)
-									  { META_CONPRINTF("[CS2Menus-test] slot %d picked '%s'\n", slot, g_pMenus->GetItemInfo(menu, item)); });
-	g_pMenus->AddItem(g_DemoMenu, "Say hello", "hello", false);
-	g_pMenus->AddItem(g_DemoMenu, "Disabled row", "disabled", true);
-	g_pMenus->AddSubMenu(g_DemoMenu, "Open submenu", g_SubMenu, "");
-	g_pMenus->SetMenuEndCallback(g_DemoMenu, [](MenuHandle /*menu*/, int slot, MenuEndReason reason)
-								 { META_CONPRINTF("[CS2Menus-test] slot %d menu ended, reason %d\n", slot, static_cast<int>(reason)); });
-}
-
-// Build an HTML menu that exercises the item, style, key and label API.
-// Forced to HTML so the style overrides actually render regardless of the viewer's saved preference.
-void ConsumerPlugin::BuildStyledMenu()
-{
-	if (!g_pMenus || g_StyledMenu != kInvalidMenuHandle)
-	{
-		return;
-	}
-
-	// The submenu is shared with the basic demo, build it on demand.
-	if (g_SubMenu == kInvalidMenuHandle)
-	{
-		g_SubMenu = g_pMenus->CreateMenu(MenuType::Default, "Submenu", nullptr);
-		g_pMenus->AddItem(g_SubMenu, "Sub A", "sub_a", false);
-		g_pMenus->AddItem(g_SubMenu, "Sub B", "sub_b", false);
-	}
-
-	g_StyledMenu = g_pMenus->CreateMenu(MenuType::Html, "placeholder title",
-										[](MenuHandle menu, int slot, int item)
-										{
-											META_CONPRINTF("[CS2Menus-test] slot %d styled pick item %d text '%s' info '%s'\n", slot, item,
-														   g_pMenus->GetItemText(menu, item), g_pMenus->GetItemInfo(menu, item));
-											// Visible feedback: a plain row only logged to console before, which read as "not selectable".
-											// Reflect the pick in the title so any selectable row shows it.
-											g_styledPicks++;
-											char title[96];
-											snprintf(title, sizeof(title), "\x04Styled HTML demo (picks: %d)", g_styledPicks);
-											g_pMenus->SetTitle(menu, title);
-										});
-
-	g_pMenus->SetTitle(g_StyledMenu, "\x04Styled HTML demo");
-	g_pMenus->SetMenuForceType(g_StyledMenu, true); // lock to HTML so styles always apply
-	g_pMenus->SetExitButton(g_StyledMenu, true);
-	g_pMenus->SetExitItem(g_StyledMenu, true);       // selectable Exit row at the end
-	g_pMenus->SetCloseOnSelect(g_StyledMenu, false); // stay open, re-render after each pick
-	g_pMenus->SetStartItem(g_StyledMenu, 1);         // open with the cursor on the second row
-
-	// Raw item: text passed straight through as Panorama markup.
-	int rawIdx = g_pMenus->AddItem(g_StyledMenu, "<font color='#ffcc00'>raw markup row</font>", "raw", false);
-	g_pMenus->SetItemRaw(g_StyledMenu, rawIdx, true);
-
-	// Icon item: escaped text with a leading image.
-	// Panorama decodes png/jpg/svg, not .ico, and cs2menus emits a bare <img> with no width/height,
-	// so the source must already be small (it renders at native size).
-	int iconIdx = g_pMenus->AddItem(g_StyledMenu, "icon row", "icon", false);
-	g_pMenus->SetItemIcon(g_StyledMenu, iconIdx, "https://www.google.com/s2/favicons?sz=32&domain=steampowered.com");
-
-	// Disabled item via the setter rather than the AddItem flag.
-	int offIdx = g_pMenus->AddItem(g_StyledMenu, "disabled row", "off", false);
-	g_pMenus->SetItemDisabled(g_StyledMenu, offIdx, true);
-
-	// Insert pushes the above rows down by one.
-	g_pMenus->InsertItem(g_StyledMenu, 0, "inserted first", "first", false);
-
-	// Add then remove a throwaway to cover InsertItem's sibling.
-	int tmpIdx = g_pMenus->AddItem(g_StyledMenu, "temp", "temp", false);
-	g_pMenus->RemoveItem(g_StyledMenu, tmpIdx);
-
-	// Attach the shared submenu through SetItemSubmenu instead of AddSubMenu.
-	int subIdx = g_pMenus->AddItem(g_StyledMenu, "open submenu", "sub", false);
-	g_pMenus->SetItemSubmenu(g_StyledMenu, subIdx, g_SubMenu);
-
-	// Rewrite an existing item's text/info after the fact.
-	g_pMenus->SetItemText(g_StyledMenu, iconIdx, "icon row (renamed)");
-	g_pMenus->SetItemInfo(g_StyledMenu, iconIdx, "icon2");
-
-	// Per-menu style overrides.
-	g_pMenus->SetMenuStyle(g_StyledMenu, MenuStyle::Align, "center");
-	g_pMenus->SetMenuStyle(g_StyledMenu, MenuStyle::FontFace, "stratum-bold text-shadow-basic");
-	g_pMenus->SetMenuStyle(g_StyledMenu, MenuStyle::TitleColor, "#00d8ff");
-	g_pMenus->SetMenuStyle(g_StyledMenu, MenuStyle::VisibleItems, "6");
-	g_pMenus->SetMenuStyle(g_StyledMenu, MenuStyle::Marker, ">> ");
-
-	// Per-menu navigation key overrides.
-	// W/S still move the cursor, Select moves off the default D onto E (Use).
-	// The footer key hints update to match.
-	// To test disabling an action use MenuButton::None, e.g. Up=None makes Down alone cycle the cursor with wraparound.
-	// Don't disable every move key or the menu can't navigate.
-	g_pMenus->SetMenuKey(g_StyledMenu, MenuNavAction::Up, MenuButton::W);
-	g_pMenus->SetMenuKey(g_StyledMenu, MenuNavAction::Down, MenuButton::S);
-	g_pMenus->SetMenuKey(g_StyledMenu, MenuNavAction::Select, MenuButton::Use);
-
-	// Rename the Exit label for this menu only.
-	g_pMenus->SetMenuLabel(g_StyledMenu, MenuLabel::Exit, "Close");
-
-	g_pMenus->SetMenuEndCallback(g_StyledMenu, [](MenuHandle /*menu*/, int slot, MenuEndReason reason)
-								 { META_CONPRINTF("[CS2Menus-test] slot %d styled menu ended, reason %d\n", slot, static_cast<int>(reason)); });
-}
-
-// Dump the read-side API for a slot to the console. Covers the getters the build paths don't print.
-void ConsumerPlugin::DumpInfo(int slot)
-{
-	if (!g_pMenus)
-	{
-		return;
-	}
-
-	META_CONPRINTF("[CS2Menus-test] --- info for slot %d ---\n", slot);
-	META_CONPRINTF("  HasMenu=%d activeMenu=%u activeType=%d selectedItem=%d externalBusy=%d\n", g_pMenus->HasMenu(slot) ? 1 : 0,
-				   g_pMenus->GetActiveMenu(slot), static_cast<int>(g_pMenus->GetActiveMenuType(slot)), g_pMenus->GetSelectedItem(slot),
-				   g_pMenus->GetExternalBusy(slot) ? 1 : 0);
-
-	// Inspect the menu the player has open right now, else fall back to a built handle.
-	// A menu definition lives until DestroyMenu, so the property lines below report the
-	// last-built state of that handle even when nothing is displayed (by design, not a bug).
-	MenuHandle menu = g_pMenus->HasMenu(slot) ? g_pMenus->GetActiveMenu(slot) : g_StyledMenu != kInvalidMenuHandle ? g_StyledMenu : g_DemoMenu;
-	META_CONPRINTF("  menu %u valid=%d type=%d title='%s' items=%d\n", menu, g_pMenus->IsValidMenu(menu) ? 1 : 0,
-				   static_cast<int>(g_pMenus->GetMenuType(menu)), g_pMenus->GetTitle(menu), g_pMenus->GetItemCount(menu));
-	META_CONPRINTF("  exitBtn=%d closeOnSelect=%d exitItem=%d forceType=%d startItem=%d\n", g_pMenus->GetExitButton(menu) ? 1 : 0,
-				   g_pMenus->GetCloseOnSelect(menu) ? 1 : 0, g_pMenus->GetExitItem(menu) ? 1 : 0, g_pMenus->GetMenuForceType(menu) ? 1 : 0,
-				   g_pMenus->GetStartItem(menu));
-	META_CONPRINTF("  selectKey=%d exitLabel='%s' alignStyle='%s'\n", static_cast<int>(g_pMenus->GetMenuKey(menu, MenuNavAction::Select)),
-				   g_pMenus->GetMenuLabel(menu, MenuLabel::Exit), g_pMenus->GetMenuStyle(menu, MenuStyle::Align));
-
-	for (int i = 0; i < g_pMenus->GetItemCount(menu); ++i)
-	{
-		META_CONPRINTF("  item %d text='%s' info='%s' disabled=%d raw=%d icon='%s' submenu=%u\n", i, g_pMenus->GetItemText(menu, i),
-					   g_pMenus->GetItemInfo(menu, i), g_pMenus->GetItemDisabled(menu, i) ? 1 : 0, g_pMenus->GetItemRaw(menu, i) ? 1 : 0,
-					   g_pMenus->GetItemIcon(menu, i), g_pMenus->GetItemSubmenu(menu, i));
-	}
-}
-
-// Rebuild a dedicated menu from scratch: clear every item, then add a fresh batch.
-// Demonstrates RemoveAllItems and gives several rows to navigate.
-// Kept separate from the demo menu so clearing never mutates it (re-show with !cs2menu stays canonical).
-void ConsumerPlugin::BuildClearMenu()
-{
-	if (!g_pMenus)
-	{
-		return;
-	}
-
-	if (g_ClearMenu == kInvalidMenuHandle)
-	{
-		g_ClearMenu =
-			g_pMenus->CreateMenu(MenuType::Default, "\x04Clear/rebuild demo", [](MenuHandle menu, int slot, int item)
-								 { META_CONPRINTF("[CS2Menus-test] slot %d clear-menu picked '%s'\n", slot, g_pMenus->GetItemInfo(menu, item)); });
-	}
-
-	g_pMenus->RemoveAllItems(g_ClearMenu);
-	for (int i = 1; i <= 6; ++i)
-	{
-		char text[32];
-		char info[16];
-		snprintf(text, sizeof(text), "Row %d", i);
-		snprintf(info, sizeof(info), "row_%d", i);
-		g_pMenus->AddItem(g_ClearMenu, text, info, false);
-	}
-}
-
-// Push the current size/font/color into the theme menu and relabel its rows to match.
-// SetMenuStyle/SetItemText re-render any viewer, so the change shows the instant a row is picked.
-static void ApplyTheme()
-{
-	if (!g_pMenus || g_ThemeMenu == kInvalidMenuHandle)
-	{
-		return;
-	}
-
-	g_pMenus->SetMenuStyle(g_ThemeMenu, MenuStyle::ItemSize, kSizeTokens[g_sizeIdx]);
-	g_pMenus->SetMenuStyle(g_ThemeMenu, MenuStyle::FontFace, kFontFaces[g_fontIdx]);
-	g_pMenus->SetMenuStyle(g_ThemeMenu, MenuStyle::ItemColor, kItemColors[g_colorIdx]);
-
-	char buf[96];
-	snprintf(buf, sizeof(buf), "Item size: %s", kSizeTokens[g_sizeIdx]);
-	g_pMenus->SetItemText(g_ThemeMenu, 0, buf);
-	snprintf(buf, sizeof(buf), "Font: %s", kFontFaces[g_fontIdx][0] ? kFontFaces[g_fontIdx] : "default");
-	g_pMenus->SetItemText(g_ThemeMenu, 1, buf);
-	snprintf(buf, sizeof(buf), "Item color: %s", kItemColors[g_colorIdx]);
-	g_pMenus->SetItemText(g_ThemeMenu, 2, buf);
-}
-
-// A stay-open HTML menu where each row cycles one style field (size / font / color) on select.
-// The row text and the whole menu re-render with the new value so you can confirm it actually displays.
-void ConsumerPlugin::BuildThemeMenu()
-{
-	if (!g_pMenus || g_ThemeMenu != kInvalidMenuHandle)
-	{
-		return;
-	}
-
-	g_ThemeMenu = g_pMenus->CreateMenu(MenuType::Html, "\x04Theme toggle demo",
-									   [](MenuHandle menu, int /*slot*/, int item)
-									   {
-										   const char *info = g_pMenus->GetItemInfo(menu, item);
-										   if (strcmp(info, "size") == 0)
-										   {
-											   g_sizeIdx = (g_sizeIdx + 1) % kSizeCount;
-										   }
-										   else if (strcmp(info, "font") == 0)
-										   {
-											   g_fontIdx = (g_fontIdx + 1) % kFontCount;
-										   }
-										   else if (strcmp(info, "color") == 0)
-										   {
-											   g_colorIdx = (g_colorIdx + 1) % kColorCount;
-										   }
-										   ApplyTheme();
-									   });
-
-	g_pMenus->SetMenuForceType(g_ThemeMenu, true);  // HTML so the style fields actually apply
-	g_pMenus->SetCloseOnSelect(g_ThemeMenu, false); // stay open so you watch the value change
-	// HighlightText off so the cursor row keeps ItemColor too, otherwise it shows NavColor.
-	g_pMenus->SetMenuStyle(g_ThemeMenu, MenuStyle::HighlightText, "0");
-
-	g_pMenus->AddItem(g_ThemeMenu, "Item size", "size", false);
-	g_pMenus->AddItem(g_ThemeMenu, "Font", "font", false);
-	g_pMenus->AddItem(g_ThemeMenu, "Item color", "color", false);
-
-	ApplyTheme(); // seed the styles + row labels before first display
-}
-
-// Isolated icon diagnostics, one variable per row, so it's clear what (if anything) renders.
-// SetItemIcon emits a bare <img src> with no width/height (see menu/manager.cpp),
-// so the raw-with-size rows are the control: if those show and the SetItemIcon rows don't,
-// the missing size is the cause, not the URL or the format.
-void ConsumerPlugin::BuildIconMenu()
-{
-	if (!g_pMenus || g_IconMenu != kInvalidMenuHandle)
-	{
-		return;
-	}
-
-	g_IconMenu =
-		g_pMenus->CreateMenu(MenuType::Html, "\x04Icon test", [](MenuHandle menu, int slot, int item)
-							 { META_CONPRINTF("[CS2Menus-test] slot %d icon-menu picked '%s'\n", slot, g_pMenus->GetItemInfo(menu, item)); });
-	g_pMenus->SetMenuForceType(g_IconMenu, true);
-
-	// 1. SetItemIcon alone on a row, no text beside it.
-	int a = g_pMenus->AddItem(g_IconMenu, "", "icon_only", false);
-	g_pMenus->SetItemIcon(g_IconMenu, a, kIconUrl);
-
-	// 2. SetItemIcon plus text.
-	int b = g_pMenus->AddItem(g_IconMenu, "SetItemIcon + text", "icon_text", false);
-	g_pMenus->SetItemIcon(g_IconMenu, b, kIconUrl);
-
-	char raw[256];
-
-	// 3. Raw <img> WITH an explicit pixel size. The control case.
-	snprintf(raw, sizeof(raw), "<img src='%s' style='width:24px; height:24px;'/> raw + sized", kIconUrl);
-	int c = g_pMenus->AddItem(g_IconMenu, raw, "raw_sized", false);
-	g_pMenus->SetItemRaw(g_IconMenu, c, true);
-
-	// 4. Raw <img> with NO size, mirroring what SetItemIcon emits but without Escape.
-	snprintf(raw, sizeof(raw), "<img src='%s'/> raw, no size", kIconUrl);
-	int d = g_pMenus->AddItem(g_IconMenu, raw, "raw_nosize", false);
-	g_pMenus->SetItemRaw(g_IconMenu, d, true);
-}
-
-void ConsumerPlugin::DropMenus()
-{
-	if (g_pMenus)
-	{
-		if (g_DemoMenu != kInvalidMenuHandle)
+		for (int slot = 0; slot <= CONSUMER_MAXPLAYERS; slot++)
 		{
-			g_pMenus->DestroyMenu(g_DemoMenu);
-		}
-		if (g_StyledMenu != kInvalidMenuHandle)
-		{
-			g_pMenus->DestroyMenu(g_StyledMenu);
-		}
-		if (g_ClearMenu != kInvalidMenuHandle)
-		{
-			g_pMenus->DestroyMenu(g_ClearMenu);
-		}
-		if (g_ThemeMenu != kInvalidMenuHandle)
-		{
-			g_pMenus->DestroyMenu(g_ThemeMenu);
-		}
-		if (g_IconMenu != kInvalidMenuHandle)
-		{
-			g_pMenus->DestroyMenu(g_IconMenu);
-		}
-		if (g_SubMenu != kInvalidMenuHandle)
-		{
-			g_pMenus->DestroyMenu(g_SubMenu);
+			g_demo[slot] = kInvalidMenuHandle;
+			g_typing[slot] = false;
 		}
 	}
-	g_DemoMenu = kInvalidMenuHandle;
-	g_StyledMenu = kInvalidMenuHandle;
-	g_ClearMenu = kInvalidMenuHandle;
-	g_ThemeMenu = kInvalidMenuHandle;
-	g_IconMenu = kInvalidMenuHandle;
-	g_SubMenu = kInvalidMenuHandle;
+}
+
+static void Say(int slot, const std::string &text)
+{
+	g_menus->ShowMessage(slot, text.c_str(), MenuTone::Default, 2.0f);
+}
+
+static MenuItem *Add(MenuSpec &spec, const char *section, const char *text, MenuItemKind kind = MenuItemKind::Button)
+{
+	MenuItem item;
+	item.id = item.text = text;
+	item.section = section;
+	item.kind = kind;
+	spec.items.push_back(std::move(item));
+	return &spec.items.back();
+}
+
+static MenuSpec SecondMenu()
+{
+	MenuSpec spec;
+	spec.title = "Second menu";
+	spec.keepOpen = true;
+	for (const char *name : {"Alpha", "Bravo", "Charlie"})
+	{
+		Add(spec, "", name);
+	}
+	spec.onSelect = [](MenuHandle, int slot, int, const std::string &id) { Say(slot, "Picked " + id); };
+	return spec;
+}
+
+static MenuSpec TileMenu(MenuLayout layout)
+{
+	MenuSpec spec;
+	spec.title = layout == MenuLayout::Columns ? "Columns" : "Grid";
+	spec.layout = layout;
+	spec.keepOpen = true;
+
+	struct Tile
+	{
+		const char *section;
+		const char *name;
+		const char *image;
+		const char *price;
+	};
+
+	const Tile tiles[] = {
+		{"Pistols", "Glock-18", "glock", "$200"},
+		{"Pistols", "USP-S", "usp_silencer", "$200"},
+		{"Pistols", "P250", "p250", "$300"},
+		{"Pistols", "Desert Eagle", "deagle", "$700"},
+		{"Rifles", "AK-47", "ak47", "$2700"},
+		{"Rifles", "M4A4", "m4a1", "$3100"},
+		{"Rifles", "M4A1-S", "m4a1_silencer", "$2900"},
+		{"Rifles", "AWP", "awp", "$4750"},
+	};
+	for (const Tile &tile : tiles)
+	{
+		MenuItem *item = Add(spec, tile.section, tile.name);
+		item->image = tile.image;
+		item->sub = tile.price;
+	}
+	// More tiles than a grid page holds, for its page arrows. A column shows its first 16.
+	for (int i = 1; i <= 30; i++)
+	{
+		const std::string name = "Grenade " + std::to_string(i);
+		MenuItem *item = Add(spec, "Gear", name.c_str());
+		item->image = "hegrenade";
+		item->disabled = i % 7 == 0;
+	}
+	spec.onSelect = [](MenuHandle, int slot, int, const std::string &id) { Say(slot, "Picked " + id); };
+	return spec;
+}
+
+// Without a preview the studio's view keys do nothing, the window is what's shown.
+static MenuSpec ShowcaseMenu(bool studio)
+{
+	MenuSpec spec;
+	spec.title = studio ? "Studio" : "Showcase";
+	spec.layout = studio ? MenuLayout::Studio : MenuLayout::Showcase;
+	spec.keepOpen = true;
+	spec.image = "ak47";
+	spec.info.title = "AK-47";
+	spec.info.subtitle = "Redline";
+	spec.info.subtitleRarity = "classified";
+	spec.info.meter = 0.12f;
+	spec.info.bands = {0.07f, 0.15f, 0.38f, 0.45f, 1.0f};
+	spec.info.meterLabel = "Minimal Wear";
+	spec.info.meterValue = "0.120";
+	spec.info.rows = {{"Pattern", "661"}, {"Kills", "1337"}};
+	Add(spec, "Finish", "Paint")->image = "ak47";
+	Add(spec, "Finish", "Wear")->sub = "0.120";
+	Add(spec, "Finish", "Pattern")->sub = "661";
+	MenuItem *tagged = Add(spec, "Finish", "Gold tag");
+	tagged->tag = "NEW";
+	tagged->tagStyle = "gold";
+	Add(spec, "Finish", "Covert")->rarity = "covert";
+	Add(spec, "Finish", "Locked")->locked = true;
+	Add(spec, "Finish", "StatTrak", MenuItemKind::Toggle)->span = 3;
+	Add(spec, "Extras", "Stickers")->teams = kMenuTeamT | kMenuTeamCT;
+	Add(spec, "Extras", "Charm")->disabled = true;
+	Add(spec, "Extras", "Name tag")->highlight = true;
+	Add(spec, "Extras", "Equip");
+	Add(spec, "Extras", "Reset");
+	spec.pinned = "Equip";
+	spec.secondary = "Reset";
+	if (studio)
+	{
+		for (const char *view : {"Front", "Side", "Top"})
+		{
+			Add(spec, "View", view)->control = true;
+		}
+		MenuItem *pose = Add(spec, "Pose", "Pose", MenuItemKind::Choice);
+		pose->options = {"Idle", "Inspect"};
+		pose->control = true;
+	}
+	spec.onSelect = [](MenuHandle, int slot, int, const std::string &id) { Say(slot, "Picked " + id); };
+	spec.onChange = [](MenuHandle, int slot, int, const std::string &id, int value) { Say(slot, id + " = " + std::to_string(value)); };
+	return spec;
+}
+
+// Sorted and longer than a page, for the pager and the "Jump to" chip.
+static MenuSpec LongList(int mode)
+{
+	MenuSpec spec;
+	spec.title = "Long list";
+	spec.keepOpen = true;
+	spec.indexDelimiter = '_';
+	spec.columns = {{"Map", 0, 1}, {"Tier", 1, 0}};
+	MenuChip chip;
+	chip.label = "Mode";
+	chip.options = {"CKZ", "VNL"};
+	chip.selected = mode;
+	spec.chips.push_back(std::move(chip));
+	const char *words[] = {"alpha", "bhop",  "canyon", "dust",   "echo",  "frost",  "glide",  "haze",  "ice",    "jungle", "kiwi", "lava", "mirage",
+						   "neon",  "orbit", "pixel",  "quartz", "ruins", "summit", "temple", "umbra", "vortex", "wave",   "xeno", "yard", "zen"};
+	std::vector<std::string> names;
+	for (const char *word : words)
+	{
+		for (const char *suffix : {"", "_v2", "_pro"})
+		{
+			names.push_back(std::string("kz_") + word + suffix);
+		}
+	}
+	std::sort(names.begin(), names.end());
+	for (size_t i = 0; i < names.size(); i++)
+	{
+		const int tier = static_cast<int>(i % 10);
+		Add(spec, "", names[i].c_str())->cells.push_back({std::to_string(tier + 1), static_cast<MenuTone>(static_cast<int>(MenuTone::Tier1) + tier)});
+	}
+	spec.onSelect = [](MenuHandle, int slot, int, const std::string &id) { Say(slot, "Picked " + id); };
+	spec.onChip = [](MenuHandle menu, int, int, int selected) { g_menus.Update(menu, LongList(selected)); };
+	return spec;
+}
+
+static MenuSpec DemoMenu(int slot)
+{
+	MenuSpec spec;
+	spec.title = "cs2menus demo";
+	spec.keepOpen = true;
+	MenuItem *field = Add(spec, "Items", "Name", MenuItemKind::Input);
+	field->id = "name";
+	field->text = g_typed[slot];
+	field->sub = "Click to type a name";
+	Add(spec, "Items", "Open a second menu");
+	Add(spec, "Items", "Count my picks")->sub = std::to_string(g_picks[slot]);
+	spec.items.back().tone = g_picks[slot] > 0 ? MenuTone::Ok : MenuTone::Default;
+	Add(spec, "Items", "Disabled item")->disabled = true;
+	Add(spec, "Items", "Item with subtext")->sub = "$2700";
+	Add(spec, "Items", "Ask to confirm");
+	Add(spec, "Items", "Readout", MenuItemKind::Readout)->sub = "Label";
+	Add(spec, "Values", "A heading", MenuItemKind::Heading);
+	Add(spec, "Values", "Toggle", MenuItemKind::Toggle)->value = 1;
+	Add(spec, "Values", "Disabled toggle", MenuItemKind::Toggle)->disabled = true;
+	MenuItem *stepper = Add(spec, "Values", "Stepper 0-100 by 5", MenuItemKind::Stepper);
+	stepper->value = 50;
+	stepper->max = 100;
+	stepper->step = 5;
+	MenuItem *small = Add(spec, "Values", "Stepper 1-5", MenuItemKind::Stepper);
+	small->value = 3;
+	small->min = 1;
+	small->max = 5;
+	MenuItem *choice = Add(spec, "Values", "Choice", MenuItemKind::Choice);
+	choice->options = {"Low", "Medium", "High"};
+	choice->value = 1;
+	// Enough options for the list popup to page.
+	MenuItem *longChoice = Add(spec, "Values", "Long choice", MenuItemKind::Choice);
+	for (int i = 1; i <= 40; i++)
+	{
+		longChoice->options.push_back("Option " + std::to_string(i));
+	}
+	const std::pair<const char *, MenuTone> tones[] = {
+		{"Muted", MenuTone::Muted}, {"Accent", MenuTone::Accent}, {"Ok", MenuTone::Ok}, {"Warn", MenuTone::Warn}, {"Bad", MenuTone::Bad}};
+	for (const auto &[name, tone] : tones)
+	{
+		Add(spec, "Tones", name)->tone = tone;
+	}
+	MenuItem *tiers = Add(spec, "Tones", "Tiers");
+	for (int tier = 0; tier < 10; tier++)
+	{
+		tiers->cells.push_back({std::to_string(tier + 1), static_cast<MenuTone>(static_cast<int>(MenuTone::Tier1) + tier)});
+	}
+	spec.columns = {{"Item", 0, 0}, {"Tiers", 10, 0}};
+	for (const char *layout : {"Grid", "Columns", "Showcase", "Studio", "Long list"})
+	{
+		Add(spec, "Layouts", layout);
+	}
+	Add(spec, "Window", "Message");
+	Add(spec, "Window", "Notice");
+
+	spec.onSelect = [](MenuHandle menu, int s, int, const std::string &id)
+	{
+		if (id == "name")
+		{
+			// The chat hook takes the next message.
+			g_typing[s] = g_menus->BeginInput(s, "Type a name in chat", "Click the menu to cancel", [](MenuHandle, int s2) { g_typing[s2] = false; });
+		}
+		else if (id == "Open a second menu")
+		{
+			g_menus.Show(s, SecondMenu(), MenuShow::Push);
+		}
+		else if (id == "Count my picks")
+		{
+			// The menu in place, the player keeping their page.
+			g_picks[s]++;
+			g_menus.Update(menu, DemoMenu(s));
+		}
+		else if (id == "Ask to confirm")
+		{
+			g_menus->ShowConfirm(s, "Go ahead?", "It only shows a message.", "Cancel", "Confirm", false,
+								 [](int s2, bool confirmed) { Say(s2, confirmed ? "Confirmed" : "Cancelled"); });
+		}
+		else if (id == "Grid" || id == "Columns")
+		{
+			g_menus.Show(s, TileMenu(id == "Grid" ? MenuLayout::Grid : MenuLayout::Columns), MenuShow::Push);
+		}
+		else if (id == "Showcase")
+		{
+			g_menus.Show(s, ShowcaseMenu(false), MenuShow::Push);
+		}
+		else if (id == "Studio")
+		{
+			g_menus.Show(s, ShowcaseMenu(true), MenuShow::Push);
+			// The hint and the key list belong to the display, a second Studio would add to them.
+			g_menus->ClearHint(s);
+			g_menus->ClearHelp(s);
+			g_menus->AddHint(s, "LMB", "Turn the view");
+			g_menus->AddHelp(s, "W S", "Closer, further");
+			g_menus->AddHelp(s, "R", "Back to the start");
+		}
+		else if (id == "Long list")
+		{
+			g_menus.Show(s, LongList(0), MenuShow::Push);
+		}
+		else if (id == "Message")
+		{
+			g_menus->ShowMessage(s, "A message", MenuTone::Ok, 3.0f);
+		}
+		else if (id == "Notice")
+		{
+			g_menus->ShowNotice(s, "Notice", "A box apart from menus.", "Mouse1 hides it", 5.0f, [](int s2) { g_menus.HideNotice(s2); });
+		}
+		else
+		{
+			Say(s, "Picked " + id);
+		}
+	};
+	spec.onChange = [](MenuHandle, int s, int, const std::string &id, int value) { Say(s, id + " = " + std::to_string(value)); };
+	spec.onEnd = [](MenuHandle menu, int s, MenuEndReason reason)
+	{
+		// Typing ends with the display, the close key included, so the next chat line is chat again.
+		if (g_demo[s] == menu)
+		{
+			g_demo[s] = kInvalidMenuHandle;
+			g_typing[s] = false;
+		}
+		META_CONPRINTF("[CS2Menus-test] slot %d demo menu ended, reason %d\n", s, static_cast<int>(reason));
+	};
+	return spec;
 }
 
 KHook::Return<void> ConsumerPlugin::Hook_DispatchConCommand(ICvar *, ConCommandRef /*cmd*/, const CCommandContext &ctx, const CCommand &args)
@@ -522,97 +454,44 @@ KHook::Return<void> ConsumerPlugin::Hook_DispatchConCommand(ICvar *, ConCommandR
 		return {KHook::Action::Ignore};
 	}
 
-	// args.ArgS() includes the quotes CS2 wraps around chat, so substring-match.
+	if (!g_menus)
+	{
+		return {KHook::Action::Ignore};
+	}
+
+	if (g_typing[slot])
+	{
+		g_typing[slot] = false;
+		g_menus->EndInput(slot);
+		// args.ArgS() includes the quotes CS2 wraps around chat.
+		std::string text = msg;
+		if (text.size() >= 2 && text.front() == '"' && text.back() == '"')
+		{
+			text = text.substr(1, text.size() - 2);
+		}
+		g_typed[slot] = text;
+		g_menus.Update(g_demo[slot], DemoMenu(slot));
+		return {KHook::Action::Supersede};
+	}
+
 	if (strstr(msg, "!cs2menu"))
 	{
-		if (!g_pMenus)
-		{
-			META_CONPRINTF("[CS2Menus-test] cs2menus unavailable.\n");
-			return {KHook::Action::Supersede};
-		}
-		BuildMenu();
-		g_pMenus->DisplayMenu(g_DemoMenu, slot, 30.0f);
-		return {KHook::Action::Supersede};
-	}
-
-	if (strstr(msg, "!cs2styled"))
-	{
-		if (!g_pMenus)
-		{
-			META_CONPRINTF("[CS2Menus-test] cs2menus unavailable.\n");
-			return {KHook::Action::Supersede};
-		}
-		BuildStyledMenu();
-		g_pMenus->DisplayMenu(g_StyledMenu, slot, 30.0f);
-		return {KHook::Action::Supersede};
-	}
-
-	if (strstr(msg, "!cs2all"))
-	{
-		if (g_pMenus)
-		{
-			BuildMenu();
-			g_pMenus->DisplayMenuToAll(g_DemoMenu, 30.0f);
-			META_CONPRINTF("[CS2Menus-test] demo menu displayed to all.\n");
-		}
+		g_demo[slot] = g_menus.Show(slot, DemoMenu(slot));
 		return {KHook::Action::Supersede};
 	}
 
 	if (strstr(msg, "!cs2cancel"))
 	{
-		if (g_pMenus)
-		{
-			g_pMenus->CancelMenu(slot);
-			META_CONPRINTF("[CS2Menus-test] slot %d menu cancelled.\n", slot);
-		}
+		g_menus->CancelMenu(slot);
 		return {KHook::Action::Supersede};
 	}
 
-	if (strstr(msg, "!cs2clear"))
+	// cs2menus forgets a slot's busy flag when its player leaves, so set it, never toggle it.
+	if (strstr(msg, "!cs2busy") || strstr(msg, "!cs2free"))
 	{
-		if (g_pMenus)
-		{
-			BuildClearMenu();
-			g_pMenus->DisplayMenu(g_ClearMenu, slot, 30.0f);
-			META_CONPRINTF("[CS2Menus-test] clear menu cleared and rebuilt.\n");
-		}
-		return {KHook::Action::Supersede};
-	}
-
-	if (strstr(msg, "!cs2theme"))
-	{
-		if (g_pMenus)
-		{
-			BuildThemeMenu();
-			g_pMenus->DisplayMenu(g_ThemeMenu, slot, 0.0f); // no timeout, cycle styles at your own pace
-		}
-		return {KHook::Action::Supersede};
-	}
-
-	if (strstr(msg, "!cs2icon"))
-	{
-		if (g_pMenus)
-		{
-			BuildIconMenu();
-			g_pMenus->DisplayMenu(g_IconMenu, slot, 0.0f);
-		}
-		return {KHook::Action::Supersede};
-	}
-
-	if (strstr(msg, "!cs2info"))
-	{
-		DumpInfo(slot);
-		return {KHook::Action::Supersede};
-	}
-
-	if (strstr(msg, "!cs2busy"))
-	{
-		if (g_pMenus)
-		{
-			bool busy = !g_pMenus->GetExternalBusy(slot);
-			g_pMenus->SetExternalBusy(slot, busy);
-			META_CONPRINTF("[CS2Menus-test] slot %d external-busy: %d\n", slot, busy ? 1 : 0);
-		}
+		g_busy[slot] = strstr(msg, "!cs2busy") != nullptr;
+		g_menus->SetExternalBusy(slot, g_busy[slot]);
+		META_CONPRINTF("[CS2Menus-test] slot %d external-busy: %d\n", slot, g_busy[slot] ? 1 : 0);
 		return {KHook::Action::Supersede};
 	}
 

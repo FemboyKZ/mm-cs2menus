@@ -15,12 +15,9 @@ for sdk_target in MMSPlugin.sdk_targets:
         os.path.join(sdk["path"], "entity2", "entityidentity.cpp"),
         os.path.join(sdk["path"], "entity2", "entitykeyvalues.cpp"),
         "src/cs2menus.cpp",
-        "src/bridge/capi.cpp",
         "src/config/config.cpp",
-        "src/db/prefs.cpp",
         "src/lang/translations.cpp",
         "src/menu/manager.cpp",
-        "src/render/center_html.cpp",
         "src/render/panorama_hud.cpp",
         "src/utils/print.cpp",
         "mm-utils/utils/chat_colors.cpp",
@@ -30,7 +27,6 @@ for sdk_target in MMSPlugin.sdk_targets:
         "mm-utils/game/print.cpp",
         "mm-utils/sdk/schema.cpp",
         "mm-utils/sdk/sigscan.cpp",
-        "mm-utils/utils/sql.cpp",
         "mm-utils/utils/translations.cpp",
     ]
 

@@ -1,5 +1,4 @@
-"""Builds grid.xml, showcase.xml, studio.xml, columns.xml and table.xml, the layouts whose slots repeat.
-menu.xml and notice.xml are written by hand.
+"""Builds every layout but notice.xml, which is written by hand.
 The slot counts are the constants in src/render/panorama_hud.h named beside each below, keep the two in step.
 
     py gen_layouts.py
@@ -19,9 +18,11 @@ LAYOUTS = os.path.join(
 )
 
 TABS = 10  # kGridTabs, kShowcaseTabs
+ROWS = 18  # kItemSlots
 CHIPS = 6  # kChipSlots
 LIST = 16  # kListSlots
 STEPS = 4  # kStepButtons
+JUMP = 36  # kJumpSlots
 TILES = 24  # kGridSlots
 BUTTONS = 24  # kShowcaseSlots
 INFO_ROWS = 10  # kInfoRows
@@ -30,14 +31,12 @@ CONTROLS = 18  # kStudioControls
 CONTROL_TABS = 4  # kStudioControlTabs
 HINT_PARTS = 5  # kHintParts
 HINT_KEYS = 4  # kHintKeys
-HELP_ROWS = 8  # kHelpRows
+HELP_ROWS = 9  # kHelpRows
 HELP_KEYS = 3  # kHelpKeys
 COLUMNS = 4  # kColumns
 COLUMN_ROWS = 16  # kColumnRows
-TABLE_ROWS = 18  # kTableRows
-TABLE_KEYS = 30  # kTableKeys
-TABLE_CELLS = 12  # kTableCells
-TABLE_COLUMNS = 6  # kTableColumns
+ROW_CELLS = 12  # kRowCells
+ROW_HEADS = 6  # kRowHeads
 
 
 def ind(lines, levels=1):
@@ -78,10 +77,15 @@ def header(p):
     ]
 
 
-# The tab row: the tabs, and `end` at their end, the page arrows or in the columns the chips.
+# The tab row: the tabs, and `end` at their end: the chips and the page arrows, the columns' chips, the studio's nothing.
 # A tab's dot shows on a marked one, its caret on the one the rest hide behind.
 def tabrow(p, end):
     return ['<Panel class="tabrow">'] + ind(tabs(p) + end) + ["</Panel>"]
+
+
+# Tabs, then the chips, then the page arrows: one row in the list, the grid and the showcase.
+def toolbar(p):
+    return tabrow(p, chips(p) + pager(p))
 
 
 def tabs(p):
@@ -95,6 +99,11 @@ def tabs(p):
             "  </Button>",
         ]
     return out + ["</Panel>"]
+
+
+# The studio's: its tabs fill their row, so the chips get one under it, and the page arrows that row's end.
+def chiprow(p):
+    return ['<Panel class="chiprow">'] + ind(chips(p) + pager(p)) + ["</Panel>"]
 
 
 def input_bar(p):
@@ -133,9 +142,9 @@ def empty(p):
 def pager(p):
     return [
         f'<Panel id="{p}pager" class="pager hidden">',
-        f'  <Button id="{p}prev" class="popup-btn"><Label class="popup-btn-label" text="&lt;" /></Button>',
+        f'  <Button id="{p}prev" class="pager-btn pager-prev" />',
         "  " + label(p, "page", "popup-page"),
-        f'  <Button id="{p}next" class="popup-btn"><Label class="popup-btn-label" text="&gt;" /></Button>',
+        f'  <Button id="{p}next" class="pager-btn pager-next" />',
         "</Panel>",
     ]
 
@@ -161,9 +170,25 @@ def step_popup(p):
     )
 
 
+# The jump chip's letters, the page's lit: a pick opens the page its letter starts on.
+def jump_popup(p):
+    out = [
+        f'<Panel id="{p}jump" class="popup jump-popup hidden">',
+        '  <Panel class="window-header">',
+        "    " + label(p, "jump_title", "popup-title"),
+        f'    <Button id="{p}jump_close" class="close-btn" />',
+        "  </Panel>",
+        '  <Panel class="jump-grid">',
+    ]
+    for i in range(JUMP):
+        out.append(
+            f'    <Button id="{p}jump_b{i}" class="jump-btn hidden">{label(p, f"jump_l{i}", "jump-label")}</Button>'
+        )
+    return out + ["  </Panel>", "</Panel>"]
+
+
 # A row's dot shows on a marked one, its second line when it has one, its icon when it has one.
-# The table loads no econ.css, so it has no icons.
-def list_popup(p, icons=True):
+def list_popup(p):
     out = [
         f'<Panel id="{p}list" class="popup list-popup hidden">',
         '  <Panel class="window-header">',
@@ -176,10 +201,7 @@ def list_popup(p, icons=True):
         out += [
             f'    <Button id="{p}li{i}" class="li hidden">',
             '      <Panel class="li-dot" />',
-        ]
-        if icons:
-            out.append(f'      <Panel id="{p}li_img{i}" class="li-img" />')
-        out += [
+            f'      <Panel id="{p}li_img{i}" class="li-img" />',
             '      <Panel class="li-text">',
             "        " + label(p, f"li_lbl{i}", "li-label"),
             "        " + label(p, f"li_sub{i}", "li-sub"),
@@ -189,9 +211,9 @@ def list_popup(p, icons=True):
     return out + [
         "  </Panel>",
         '  <Panel class="popup-nav">',
-        f'    <Button id="{p}list_prev" class="popup-btn"><Label class="popup-btn-label" text="&lt;" /></Button>',
+        f'    <Button id="{p}list_prev" class="pager-btn pager-prev" />',
         "    " + label(p, "list_page", "popup-page"),
-        f'    <Button id="{p}list_next" class="popup-btn"><Label class="popup-btn-label" text="&gt;" /></Button>',
+        f'    <Button id="{p}list_next" class="pager-btn pager-next" />',
         "  </Panel>",
         "</Panel>",
     ]
@@ -269,7 +291,8 @@ def info(p):
     return out + ["  </Panel>", "</Panel>"]
 
 
-# The studio's key list, in the info card's place while it's open: a row of key caps and what they do.
+# The studio's key list, in the info card's place while it's open:
+# a row of key caps and what they do, then the switch for the hint pill.
 def help_card(p):
     out = [
         f'<Panel id="{p}helpcard" class="help-card hidden">',
@@ -284,7 +307,12 @@ def help_card(p):
         out.append("    </Panel>")
         out.append("    " + label(p, f"ht{i}", "help-text"))
         out.append("  </Panel>")
-    return out + ["</Panel>"]
+    return out + [
+        f'  <Button id="{p}hinttoggle" class="help-toggle">',
+        "    " + label(p, "hinttoggle_lbl", "help-toggle-label"),
+        "  </Button>",
+        "</Panel>",
+    ]
 
 
 def badges(p, n):
@@ -377,12 +405,20 @@ def grid():
     tiles.append("</Panel>")
     box = (
         ['<Panel class="menu-box">']
-        + ind(header(p) + tabrow(p, pager(p)) + input_bar(p) + chips(p) + tiles)
+        + ind(header(p) + toolbar(p) + input_bar(p) + tiles)
         + ["</Panel>"]
     )
     root = (
         [f'<Panel id="{p}root" class="menu hidden">']
-        + ind(box + step_popup(p) + list_popup(p) + preview(p) + message(p) + dialog(p))
+        + ind(
+            box
+            + step_popup(p)
+            + list_popup(p)
+            + jump_popup(p)
+            + preview(p)
+            + message(p)
+            + dialog(p)
+        )
         + ["</Panel>"]
     )
     return document(
@@ -403,9 +439,8 @@ def showcase():
     body = (
         ['<Panel class="body">']
         + ind(
-            tabrow(p, pager(p))
+            toolbar(p)
             + input_bar(p)
-            + chips(p)
             + ['<Panel class="showcase">']
             + ind(stage + controls)
             + ["</Panel>"]
@@ -422,11 +457,11 @@ def showcase():
         (
             "fonts",
             "menu",
-            "grid",
             "info",
             "showcase",
             "buttons",
             "badges",
+            "tints",
             "econ",
             "econ_wear",
             "econ_stickers",
@@ -435,9 +470,9 @@ def showcase():
     )
 
 
-# The showcase's buttons in a box at the right edge, the pinned item's button under them. cs_stage fills the screen behind
-# everything, the control panel and the info card sit at the left edge. Nothing in the hint pill takes clicks, the stage
-# is under it. The help button at the control tabs' end swaps the info card for the key list.
+# The showcase's buttons in a box at the right edge, the pinned item's button under them. cs_stage fills the screen behind everything.
+# The box at the left edge holds the info card, then the control tabs and buttons. Nothing in the hint pill takes clicks, the stage is under it.
+# The help button at the control tabs' end swaps the info card for the key list.
 def studio():
     p = "cs_"
     hint = ['<Panel class="hint-pill" hittest="false">']
@@ -454,22 +489,20 @@ def studio():
         hint.append("  </Panel>")
     hint.append("</Panel>")
 
-    panel = [
-        f'<Panel id="{p}controls" class="controls-panel hidden">',
-        f'  <Panel id="{p}ctabs" class="ctabs hidden">',
-    ]
+    ctabs = ['<Panel class="ctabs">']
     for i in range(CONTROL_TABS):
-        panel += [
-            f'    <Button id="{p}ctab{i}" class="ctab hidden">',
-            "      " + label(p, f"ctab_lbl{i}", "ctab-label"),
-            "    </Button>",
+        ctabs += [
+            f'  <Button id="{p}ctab{i}" class="ctab hidden">',
+            "    " + label(p, f"ctab_lbl{i}", "ctab-label"),
+            "  </Button>",
         ]
-    panel += [
-        f'    <Button id="{p}help" class="help-btn hidden">',
-        '      <Label class="help-btn-label" text="?" />',
-        "    </Button>",
+    ctabs += [
+        f'  <Button id="{p}help" class="help-btn">',
+        '    <Label class="help-btn-label" text="?" />',
+        "  </Button>",
+        "</Panel>",
     ]
-    panel.append("  </Panel>")
+    panel = [f'<Panel id="{p}controls" class="controls-panel hidden">']
     for i in range(CONTROLS):
         panel += [
             f'  <Button id="{p}ctl{i}" class="cbtn hidden">',
@@ -479,15 +512,16 @@ def studio():
         ]
     panel.append("</Panel>")
     left = (
-        ['<Panel class="left-col">']
-        + ind(panel + info(p) + help_card(p))
+        # Always up: the key list's "?" and its hint pill switch are in its tab row.
+        [f'<Panel id="{p}left" class="left-col">']
+        + ind(info(p) + help_card(p) + ctabs + panel)
         + ["</Panel>"]
     )
 
     controls = ['<Panel class="controls">'] + ind(buttons(p) + action(p)) + ["</Panel>"]
     body = (
         ['<Panel class="body">']
-        + ind(tabrow(p, pager(p)) + input_bar(p) + chips(p) + controls)
+        + ind(tabrow(p, []) + input_bar(p) + chiprow(p) + controls)
         + ["</Panel>"]
     )
     box = ['<Panel class="menu-box studio-box">'] + ind(header(p) + body) + ["</Panel>"]
@@ -505,11 +539,11 @@ def studio():
         (
             "fonts",
             "menu",
-            "grid",
             "info",
             "studio",
             "buttons",
             "badges",
+            "tints",
             "econ",
             "econ_stickers",
         ),
@@ -571,7 +605,6 @@ def columns():
         (
             "fonts",
             "menu",
-            "grid",
             "badges",
             "columns",
             "tints",
@@ -582,56 +615,74 @@ def columns():
     )
 
 
-# A row per item: its name, then its cells under the headings and the button for its details.
-# The keys over them open a page, the chips and the page arrows sit at that row's end.
-def table():
-    p = "ct_"
-    keys = [f'<Panel id="{p}pages" class="keys">']
-    for i in range(TABLE_KEYS):
-        keys += [
-            f'  <Button id="{p}nav{i}" class="key hidden">',
-            "    " + label(p, f"nav_lbl{i}", "key-label"),
-            "  </Button>",
+# A row per item: its name, a value item's value or switch, its cells under the headings, the button for its details.
+def list_row(p, n):
+    return (
+        [
+            f'<Button id="{p}item{n}" class="item hidden">',
+            "  " + label(p, f"name{n}", "item-name"),
         ]
-    keys.append("</Panel>")
-    row = ['<Panel class="tabrow">'] + ind(keys + chips(p) + pager(p)) + ["</Panel>"]
+        + [
+            f'  <Button id="{p}dec{n}" class="item-step">',
+            '    <Label class="item-step-label step-minus" text="-" />',
+            '    <Label class="item-step-label step-prev" text="&lt;" />',
+            "  </Button>",
+            "  " + label(p, f"val{n}", "item-value"),
+            f'  <Button id="{p}inc{n}" class="item-step">',
+            '    <Label class="item-step-label step-plus" text="+" />',
+            '    <Label class="item-step-label step-next" text="&gt;" />',
+            "  </Button>",
+            '  <Panel class="item-switch">',
+            '    <Panel class="item-knob" />',
+            "  </Panel>",
+        ]
+        + ["  " + label(p, f"c{n}_{k}", "tcell hidden") for k in range(ROW_CELLS)]
+        + [
+            f'  <Button id="{p}corner{n}" class="trow-more">',
+            '    <Label class="trow-more-label" text="..." />',
+            "  </Button>",
+            "</Button>",
+        ]
+    )
 
-    heads = ['<Panel class="thead">']
-    for i in range(TABLE_COLUMNS):
-        heads += [
+
+def thead(p):
+    out = [f'<Panel id="{p}thead" class="thead hidden">']
+    for i in range(ROW_HEADS):
+        out += [
             f'  <Button id="{p}head{i}" class="thead-col hidden">',
             "    " + label(p, f"head_lbl{i}", "thead-label"),
             '    <Panel class="thead-arrow" />',
             "  </Button>",
         ]
-    heads.append("</Panel>")
+    return out + ["</Panel>"]
 
-    rows = ['<Panel class="trows">'] + ind(empty(p))
-    for n in range(TABLE_ROWS):
-        rows.append(f'  <Button id="{p}item{n}" class="trow hidden">')
-        rows.append("    " + label(p, f"name{n}", "trow-name"))
-        rows += [
-            "    " + label(p, f"c{n}_{k}", "tcell hidden") for k in range(TABLE_CELLS)
-        ]
-        rows += [
-            f'    <Button id="{p}corner{n}" class="trow-more">',
-            '      <Label class="trow-more-label" text="..." />',
-            "    </Button>",
-            "  </Button>",
-        ]
-    rows.append("</Panel>")
 
+def list_menu():
+    p = "cm_"
+    items = [f'<Panel id="{p}items" class="items">'] + ind(empty(p))
+    for n in range(ROWS):
+        items += ind(list_row(p, n))
+    items.append("</Panel>")
     box = (
         ['<Panel class="menu-box">']
-        + ind(header(p) + row + input_bar(p) + heads + rows)
+        + ind(header(p) + toolbar(p) + input_bar(p) + thead(p) + items)
         + ["</Panel>"]
     )
     root = (
         [f'<Panel id="{p}root" class="menu hidden">']
-        + ind(box + step_popup(p) + list_popup(p, False) + message(p) + dialog(p))
+        + ind(
+            box
+            + step_popup(p)
+            + list_popup(p)
+            + jump_popup(p)
+            + preview(p)
+            + message(p)
+            + dialog(p)
+        )
         + ["</Panel>"]
     )
-    return document(("fonts", "menu", "grid", "table"), root)
+    return document(("fonts", "menu", "rows", "econ", "econ_wear"), root)
 
 
 def write(name, lines):
@@ -646,11 +697,11 @@ def write(name, lines):
 
 
 def main():
+    write("menu.xml", list_menu())
     write("grid.xml", grid())
     write("showcase.xml", showcase())
     write("studio.xml", studio())
     write("columns.xml", columns())
-    write("table.xml", table())
 
 
 if __name__ == "__main__":
