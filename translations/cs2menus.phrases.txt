@@ -8,60 +8,74 @@
 	"Page {n}"
 	{
 		"en"	"Page {n}"
+		"chi"	"第 {n} 页"
 	}
 	"On"
 	{
 		"en"	"On"
+		"chi"	"开启"
 	}
 	"Off"
 	{
 		"en"	"Off"
+		"chi"	"关闭"
 	}
 	"Keys"
 	{
 		"en"	"Keys"
+		"chi"	"键"
 	}
 	"Hide key hints"
 	{
 		"en"	"Hide key hints"
+		"chi"	"隐藏按键提示"
 	}
 	"Show key hints"
 	{
 		"en"	"Show key hints"
+		"chi"	"显示按键提示"
 	}
 	"Jump to"
 	{
 		"en"	"Jump to"
+		"chi"	"跳转到"
 	}
 	"Turn the view"
 	{
 		"en"	"Turn the view"
+		"chi"	"转动视角"
 	}
 	"Stop turning"
 	{
 		"en"	"Stop turning"
+		"chi"	"停止转动"
 	}
 
 	// Menu chrome: unsaved edits
 	"Edited"
 	{
 		"en"	"Edited"
+		"chi"	"已编辑"
 	}
 	"Discard your edits?"
 	{
 		"en"	"Discard your edits?"
+		"chi"	"放弃你的修改?"
 	}
 	"{title} has changes that aren't applied."
 	{
 		"en"	"{title} has changes that aren't applied."
+		"chi"	"{title} 有未应用的修改。"
 	}
 	"Keep editing"
 	{
 		"en"	"Keep editing"
+		"chi"	"继续编辑"
 	}
 	"Discard"
 	{
 		"en"	"Discard"
+		"chi"	"放弃"
 	}
 
 	// Chat replies: permissions and availability
@@ -70,13 +84,16 @@
 	"You don't have permission to use this command."
 	{
 		"en"	"{red}You don't have permission to use this command."
+		"chi"	"{red}你没有权限使用此命令。"
 	}
 	"Menus need the cs2menus workshop addon, which this server doesn't have."
 	{
 		"en"	"{red}Menus need the cs2menus workshop addon, which this server doesn't have."
+		"chi"	"{red}菜单需要 cs2menus workshop 插件，但此服务器没有。"
 	}
 	"Menus need the cs2menus workshop addon, which this server doesn't have: %s"
 	{
 		"en"	"{red}Menus need the cs2menus workshop addon, which this server doesn't have: {default}%s"
+		"chi"	"{red}菜单需要 cs2menus workshop 插件，但此服务器没有：{default}%s"
 	}
 }
