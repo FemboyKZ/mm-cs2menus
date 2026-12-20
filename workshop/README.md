@@ -9,7 +9,7 @@ The plugin spawns one `custom_hud_layout` per player and layout, pointing at `pa
 Without `menu.vxml_c` mounted it refuses menus and gives the player the addon's link. A menu whose layout isn't mounted falls back to the list.
 
 Derived from cs2kz's menu layout ([cs2kz-metamod](https://github.com/KZGlobalTeam/cs2kz-metamod) `workshop/panorama`, by zer0.k).
-Unlike the rest of this repository, everything in this folder is licensed under the GNU AGPL v3, see [LICENSE](LICENSE).
+Unlike the rest of this repository, everything in this folder is licensed under the GNU AGPL v3, see [LICENSE](LICENSE.txt).
 
 ## Contract with the plugin
 
