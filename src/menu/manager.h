@@ -205,6 +205,8 @@ private:
 	{
 		// The last display queued off the game thread, see Show.
 		MenuHandle queued = kInvalidMenuHandle;
+		// Counts the slot's connects and disconnects.
+		unsigned connection = 0;
 		// The click rate limit, see OnPanoramaClick.
 		float clickTokens = 0.0f;
 		float clickAt = 0.0f;

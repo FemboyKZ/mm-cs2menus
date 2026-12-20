@@ -1122,6 +1122,7 @@ void MenuManager::OnPlayerDisconnect(int slot)
 	m_players[slot].hintOff = false;
 	m_players[slot].controlTab.clear();
 	m_players[slot].queued = kInvalidMenuHandle;
+	m_players[slot].connection++;
 	m_players[slot].clickTokens = 0.0f;
 	m_players[slot].clickAt = 0.0f;
 	m_addonWarned[slot] = 0.0f;
@@ -1304,10 +1305,12 @@ MenuHandle MenuManager::Show(int owner, int slot, const MenuSpec &spec, MenuShow
 	if (!OnMainThread())
 	{
 		m_players[slot].queued = menu;
+		// For the player in the slot now, not one who takes it over before the drain.
+		const unsigned connection = m_players[slot].connection;
 		m_pending.push_back(
-			[this, menu, slot, how, duration]
+			[this, menu, slot, how, duration, connection]
 			{
-				if (Find(menu) && !ShowLocked(menu, slot, how, duration))
+				if (Find(menu) && (m_players[slot].connection != connection || !ShowLocked(menu, slot, how, duration)))
 				{
 					EndMenus(slot, {menu}, kInvalidMenuHandle, MenuEndReason::Cancelled);
 				}
