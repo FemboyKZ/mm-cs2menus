@@ -24,7 +24,7 @@ concurrency:
 jobs:
   build-linux:
     name: ${{ matrix.name }}
-    runs-on: ${{ (github.event.repository.fork || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository)) && 'ubuntu-latest' || 'self-hosted' }}
+    runs-on: ${{ (github.event_name == 'push' && !github.event.repository.fork) && 'self-hosted' || 'ubuntu-latest' }}
     strategy:
       fail-fast: false
       matrix:
@@ -86,7 +86,7 @@ jobs:
       matrix:
         include:
           - os: linux
-            runner: ${{ (github.event.repository.fork || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository)) && 'ubuntu-latest' || 'self-hosted' }}
+            runner: ${{ (github.event_name == 'push' && !github.event.repository.fork) && 'self-hosted' || 'ubuntu-latest' }}
           - os: windows
             runner: windows-latest
     runs-on: ${{ matrix.runner }}
