@@ -3,6 +3,8 @@
 
 #include "utils/chat_colors.h"
 #include "sdk/plugin_globals.h"
+// CGlobalVars accessor, only valid during an active game
+#include "game/print.h"
 
 #include <ISmmPlugin.h>
 #include <igameevents.h>
@@ -21,9 +23,6 @@ extern INetworkServerService *g_pNetworkServerService;
 // g_pSchemaSystem and g_pGameResourceServiceServer come from the SDK's interfaces.lib.
 class CGameEntitySystem;
 extern CGameEntitySystem *g_pEntitySystem;
-
-// CGlobalVars accessor, only valid during an active game
-#include "game/print.h"
 
 // Clock for every menu time value, callable from any thread.
 // Not globals->curtime, which restarts each map, so a menu open across a map change would wait on the old map's times.

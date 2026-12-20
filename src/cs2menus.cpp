@@ -17,6 +17,7 @@
 #include "game/print.h"
 #include "game/players.h"
 
+#include <algorithm>
 #include <cctype>
 #include <cstdio>
 #include <cstring>
@@ -63,9 +64,6 @@ static void MENU_RefreshAdmin()
 			break;
 	}
 }
-
-// Who is connected, so a late load can ask their language.
-static mmu::Players<> s_players;
 
 CS2MenusPlugin g_ThisPlugin;
 
@@ -209,7 +207,7 @@ static void ApplyHexColor(const char *key, const std::string &value, std::string
 		target = value;
 		return;
 	}
-	MMU_LOG_WARN("%s \"%s\" is not a #RRGGBB or #RRGGBBAA color, keeping %s.\n", key, value.c_str(), target.c_str());
+	MMU_LOG_WARN("%s \"%s\" is not a #RRGGBB or #RRGGBBAA color, using %s.\n", key, value.c_str(), target.c_str());
 }
 
 // Keep in step with workshop/panorama/styles/custom_game/cs2menus/fonts.css.
@@ -274,7 +272,7 @@ static void LoadAndApplyConfig()
 	}
 	else
 	{
-		MMU_LOG_WARN("Panorama Font \"%s\" is not in fonts.css, keeping %s.\n", p.font.c_str(), settings.panoramaFontClass.c_str());
+		MMU_LOG_WARN("Panorama Font \"%s\" is not in fonts.css, using %s.\n", p.font.c_str(), settings.panoramaFontClass.c_str());
 	}
 	ApplyHexColor("Panorama TitleColor", p.titleColor, settings.panoramaTitleColor);
 	ApplyHexColor("Panorama ItemColor", p.itemColor, settings.panoramaItemColor);
@@ -300,8 +298,20 @@ static bool RequireAccess(int slot, const char *commandName, uint32_t defaultFla
 	{
 		return true;
 	}
-	MENU_PrintToChat(slot, "%s", MENU_Translate(slot, "You don't have permission to use this command.").c_str());
+	MENU_PrintToChat(slot, MENU_Translate(slot, "You don't have permission to use this command."));
 	return false;
+}
+
+static void Reply(int slot, const char *text)
+{
+	if (mmu::ValidSlot(slot))
+	{
+		mmu::SendConsoleToSlot(slot, text);
+	}
+	else
+	{
+		META_CONPRINT(text);
+	}
 }
 
 CON_COMMAND_F(mm_menus_reload, "Reload cs2menus core.cfg.", FCVAR_RELEASE | FCVAR_CLIENT_CAN_EXECUTE | FCVAR_GAMEDLL)
@@ -313,6 +323,10 @@ CON_COMMAND_F(mm_menus_reload, "Reload cs2menus core.cfg.", FCVAR_RELEASE | FCVA
 	}
 	LoadAndApplyConfig();
 	MMU_LOG_INFO("Config reloaded.\n");
+	if (mmu::ValidSlot(slot))
+	{
+		Reply(slot, "Config reloaded.\n");
+	}
 }
 
 CON_COMMAND_F(mm_menus_version, "Print the cs2menus plugin and menu-API interface versions.",
@@ -323,7 +337,9 @@ CON_COMMAND_F(mm_menus_version, "Print the cs2menus plugin and menu-API interfac
 	{
 		return;
 	}
-	MMU_LOG_INFO("Plugin version %s, interface %s.\n", PLUGIN_FULL_VERSION, CS2MENUS_INTERFACE);
+	char line[128];
+	snprintf(line, sizeof(line), "Plugin version %s, interface %s.\n", PLUGIN_FULL_VERSION, CS2MENUS_INTERFACE);
+	Reply(slot, line);
 }
 
 CON_COMMAND_F(mm_menus_panorama_diag, "Print panorama menu status: signatures, addon, clicks and every player's window.",
@@ -345,15 +361,7 @@ CON_COMMAND_F(mm_menus_panorama_diag, "Print panorama menu status: signatures, a
 	{
 		size_t end = text.find('\n', start);
 		end = end == std::string::npos ? text.size() : end + 1;
-		const std::string line = text.substr(start, end - start);
-		if (mmu::ValidSlot(slot))
-		{
-			mmu::SendConsoleToSlot(slot, line.c_str());
-		}
-		else
-		{
-			META_CONPRINT(line.c_str());
-		}
+		Reply(slot, text.substr(start, end - start).c_str());
 		start = end;
 	}
 }
@@ -362,14 +370,13 @@ CS2MenusPlugin::CS2MenusPlugin()
 	: m_GameFrame(&IServerGameDLL::GameFrame, this, nullptr, &CS2MenusPlugin::Hook_GameFrame),
 	  m_OnClientConnected(&IServerGameClients::OnClientConnected, this, &CS2MenusPlugin::Hook_OnClientConnected, nullptr),
 	  m_ClientDisconnect(&IServerGameClients::ClientDisconnect, this, nullptr, &CS2MenusPlugin::Hook_ClientDisconnect),
-	  m_ClientPutInServer(&IServerGameClients::ClientPutInServer, this, nullptr, &CS2MenusPlugin::Hook_ClientPutInServer),
 	  m_ClientSvcUserMessage(&IServerGameClients::ClientSvcUserMessage, this, &CS2MenusPlugin::Hook_ClientSvcUserMessage, nullptr),
 	  m_CheckTransmit(&ISource2GameEntities::CheckTransmit, this, nullptr, &CS2MenusPlugin::Hook_CheckTransmit),
 	  m_StartupServer(&INetworkServerService::StartupServer, this, nullptr, &CS2MenusPlugin::Hook_StartupServer)
 {
 }
 
-static bool s_skipLevelInitReload = false;
+static bool s_skipStartupReload = false;
 
 bool CS2MenusPlugin::Load(PluginId id, ISmmAPI *ismm, char *error, size_t maxlen, bool late)
 {
@@ -396,7 +403,6 @@ bool CS2MenusPlugin::Load(PluginId id, ISmmAPI *ismm, char *error, size_t maxlen
 	m_GameFrame.Add(g_pServerGameDLL);
 	m_OnClientConnected.Add(g_pGameClients);
 	m_ClientDisconnect.Add(g_pGameClients);
-	m_ClientPutInServer.Add(g_pGameClients);
 	m_ClientSvcUserMessage.Add(g_pGameClients);
 	m_CheckTransmit.Add(g_pSource2GameEntities);
 	m_StartupServer.Add(g_pNetworkServerService);
@@ -409,11 +415,11 @@ bool CS2MenusPlugin::Load(PluginId id, ISmmAPI *ismm, char *error, size_t maxlen
 	// On a late load the map is already running, so grab the entity system now.
 	if (late)
 	{
-		s_players.OnLateLoad();
 		for (int slot = 0; slot < MAXPLAYERS; slot++)
 		{
 			// Their connect, where the language is asked for, was before us too.
-			if (s_players.Get(slot))
+			mmu::Player found;
+			if (mmu::players::ReadLateLoad(slot, found))
 			{
 				mmu::cvarquery::OnClientConnected(slot, false);
 			}
@@ -424,7 +430,7 @@ bool CS2MenusPlugin::Load(PluginId id, ISmmAPI *ismm, char *error, size_t maxlen
 	}
 
 	LoadAndApplyConfig();
-	s_skipLevelInitReload = !late;
+	s_skipStartupReload = !late;
 
 	MMU_LOG_INFO("Plugin loaded.\n");
 	return true;
@@ -437,16 +443,6 @@ void CS2MenusPlugin::OnLevelInit(char const * /*pMapName*/, char const * /*pMapE
 
 	// Retry the lookups in case they missed at load (server module not yet mapped). A no-op once the schema resolved.
 	panorama_hud::Init();
-
-	// Pick up config edits on each map change. Load has just read it for the first one.
-	if (s_skipLevelInitReload)
-	{
-		s_skipLevelInitReload = false;
-	}
-	else
-	{
-		LoadAndApplyConfig();
-	}
 }
 
 void CS2MenusPlugin::OnLevelShutdown()
@@ -489,7 +485,6 @@ bool CS2MenusPlugin::Unload(char *error, size_t maxlen)
 	m_GameFrame.Remove(g_pServerGameDLL);
 	m_OnClientConnected.Remove(g_pGameClients);
 	m_ClientDisconnect.Remove(g_pGameClients);
-	m_ClientPutInServer.Remove(g_pGameClients);
 	m_ClientSvcUserMessage.Remove(g_pGameClients);
 	m_CheckTransmit.Remove(g_pSource2GameEntities);
 	m_StartupServer.Remove(g_pNetworkServerService);
@@ -544,23 +539,16 @@ KHook::Return<void> CS2MenusPlugin::Hook_GameFrame(IServerGameDLL *, bool /*simu
 	return {KHook::Action::Ignore};
 }
 
-KHook::Return<void> CS2MenusPlugin::Hook_OnClientConnected(IServerGameClients *, CPlayerSlot slot, const char *pszName, uint64 xuid,
-														   const char * /*pszNetworkID*/, const char *pszAddress, bool bFakePlayer)
+KHook::Return<void> CS2MenusPlugin::Hook_OnClientConnected(IServerGameClients *, CPlayerSlot slot, const char * /*pszName*/, uint64 /*xuid*/,
+														   const char * /*pszNetworkID*/, const char * /*pszAddress*/, bool bFakePlayer)
 {
 	int s = slot.Get();
 	mmu::cvarquery::OnClientConnected(s, bFakePlayer);
-	s_players.OnClientConnected(s, pszName, xuid, pszAddress, bFakePlayer);
 	if (mmu::ValidSlot(s))
 	{
 		// A display queued for this slot after its last player left would otherwise take this player's input.
 		g_MenuManager.OnPlayerDisconnect(s);
 	}
-	return {KHook::Action::Ignore};
-}
-
-KHook::Return<void> CS2MenusPlugin::Hook_ClientPutInServer(IServerGameClients *, CPlayerSlot slot, char const *, ClientPutInServerType_t, uint64)
-{
-	s_players.OnClientPutInServer(slot.Get());
 	return {KHook::Action::Ignore};
 }
 
@@ -571,7 +559,6 @@ KHook::Return<void> CS2MenusPlugin::Hook_ClientDisconnect(IServerGameClients *, 
 	mmu::cvarquery::OnClientDisconnect(s);
 	g_MenuManager.OnPlayerDisconnect(s);
 	panorama_hud::OnClientDisconnect(s);
-	s_players.OnClientDisconnect(s);
 	return {KHook::Action::Ignore};
 }
 
@@ -596,6 +583,15 @@ KHook::Return<void> CS2MenusPlugin::Hook_ClientSvcUserMessage(IServerGameClients
 KHook::Return<void> CS2MenusPlugin::Hook_StartupServer(INetworkServerService *, const GameSessionConfiguration_t &, ISource2WorldSession *,
 													   const char *)
 {
+	// Before the mount, so a WorkshopId or MountAddon edit counts for this map. Load has just read it for the first one.
+	if (s_skipStartupReload)
+	{
+		s_skipStartupReload = false;
+	}
+	else
+	{
+		LoadAndApplyConfig();
+	}
 	MountPanoramaAddon();
 	return {KHook::Action::Ignore};
 }
@@ -608,7 +604,7 @@ KHook::Return<void> CS2MenusPlugin::Hook_CheckTransmit(ISource2GameEntities *, C
 }
 
 // Back or close, like the window's buttons. Server console has no player slot and no menu.
-CON_COMMAND_F(mm_menu_close, "Go back in the open menu, or close it.", FCVAR_CLIENT_CAN_EXECUTE | FCVAR_GAMEDLL)
+CON_COMMAND_F(mm_menu_close, "Go back in the open menu, or close it.", FCVAR_RELEASE | FCVAR_CLIENT_CAN_EXECUTE | FCVAR_GAMEDLL)
 {
 	int slot = context.GetPlayerSlot().Get();
 	if (!mmu::ValidSlot(slot) || !s_admin.CanUseCommand(slot, "menu_close", 0))

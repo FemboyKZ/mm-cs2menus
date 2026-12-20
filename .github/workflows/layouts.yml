@@ -1,0 +1,31 @@
+name: Layouts
+
+on:
+  push:
+    branches: ["*"]
+    paths:
+      - "workshop/**"
+      - ".github/workflows/layouts.yml"
+  pull_request:
+    branches: ["*"]
+    paths:
+      - "workshop/**"
+      - ".github/workflows/layouts.yml"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  layouts:
+    name: Generated layouts
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          submodules: false
+      - name: Regenerate
+        run: python3 workshop/tools/gen_layouts.py
+      - name: Compare
+        run: git diff --exit-code -- workshop/panorama/layout

@@ -33,11 +33,11 @@ PLUGIN_GLOBALVARS();
 
 ICvar *g_pICvar = nullptr;
 static CS2MenusClient g_menus;
-static bool g_busy[CONSUMER_MAXPLAYERS + 1] = {};
-static MenuHandle g_demo[CONSUMER_MAXPLAYERS + 1] = {};
-static int g_picks[CONSUMER_MAXPLAYERS + 1] = {};
-static bool g_typing[CONSUMER_MAXPLAYERS + 1] = {};
-static std::string g_typed[CONSUMER_MAXPLAYERS + 1];
+static bool g_busy[CONSUMER_MAXPLAYERS] = {};
+static MenuHandle g_demo[CONSUMER_MAXPLAYERS] = {};
+static int g_picks[CONSUMER_MAXPLAYERS] = {};
+static bool g_typing[CONSUMER_MAXPLAYERS] = {};
+static std::string g_typed[CONSUMER_MAXPLAYERS];
 
 class ConsumerPlugin : public ISmmPlugin, public IMetamodListener
 {
@@ -46,6 +46,7 @@ public:
 
 	bool Load(PluginId id, ISmmAPI *ismm, char *error, size_t maxlen, bool late) override;
 	bool Unload(char *error, size_t maxlen) override;
+	void AllPluginsLoaded() override;
 
 	// IMetamodListener: re-resolve so we never hold a dangling cs2menus pointer.
 	void OnPluginLoad(PluginId id) override;
@@ -138,6 +139,11 @@ bool ConsumerPlugin::Unload(char * /*error*/, size_t /*maxlen*/)
 	return true;
 }
 
+void ConsumerPlugin::AllPluginsLoaded()
+{
+	g_menus.Refresh();
+}
+
 void ConsumerPlugin::OnPluginLoad(PluginId /*id*/)
 {
 	g_menus.Refresh();
@@ -148,7 +154,7 @@ void ConsumerPlugin::OnPluginUnload(PluginId /*id*/)
 	// Handles of an unloaded cs2menus mean nothing to the next one.
 	if (g_menus.Refresh() == mmu::BridgeChange::Unloaded)
 	{
-		for (int slot = 0; slot <= CONSUMER_MAXPLAYERS; slot++)
+		for (int slot = 0; slot < CONSUMER_MAXPLAYERS; slot++)
 		{
 			g_demo[slot] = kInvalidMenuHandle;
 			g_typing[slot] = false;
@@ -443,7 +449,7 @@ KHook::Return<void> ConsumerPlugin::Hook_DispatchConCommand(ICvar *, ConCommandR
 	}
 
 	int slot = ctx.GetPlayerSlot().Get();
-	if (slot < 0 || slot > CONSUMER_MAXPLAYERS)
+	if (slot < 0 || slot >= CONSUMER_MAXPLAYERS)
 	{
 		return {KHook::Action::Ignore};
 	}

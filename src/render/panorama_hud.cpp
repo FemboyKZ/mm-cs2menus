@@ -35,11 +35,11 @@ namespace
 	// The layouts before the notice are the menus', one shown at a time.
 	constexpr int kMenuLayouts = static_cast<int>(Layout::Notice);
 	constexpr LayoutDef kLayouts[kLayoutCount] = {
-		{"panorama/layout/custom_game/cs2menus/menu.vxml_c", "cm_", "list", panorama_hud::kItemSlots, panorama_hud::kGridTabs},
-		{"panorama/layout/custom_game/cs2menus/grid.vxml_c", "cg_", "grid", panorama_hud::kGridSlots, panorama_hud::kGridTabs},
-		{"panorama/layout/custom_game/cs2menus/showcase.vxml_c", "cx_", "showcase", panorama_hud::kShowcaseSlots, panorama_hud::kShowcaseTabs},
-		{"panorama/layout/custom_game/cs2menus/studio.vxml_c", "cs_", "studio", panorama_hud::kShowcaseSlots, panorama_hud::kShowcaseTabs},
-		{"panorama/layout/custom_game/cs2menus/columns.vxml_c", "cl_", "columns", panorama_hud::kColumnSlots, panorama_hud::kGridTabs},
+		{"panorama/layout/custom_game/cs2menus/menu.vxml_c", "cm_", "list", panorama_hud::kItemSlots, panorama_hud::kTabSlots},
+		{"panorama/layout/custom_game/cs2menus/grid.vxml_c", "cg_", "grid", panorama_hud::kGridSlots, panorama_hud::kTabSlots},
+		{"panorama/layout/custom_game/cs2menus/showcase.vxml_c", "cx_", "showcase", panorama_hud::kShowcaseSlots, panorama_hud::kTabSlots},
+		{"panorama/layout/custom_game/cs2menus/studio.vxml_c", "cs_", "studio", panorama_hud::kShowcaseSlots, panorama_hud::kTabSlots},
+		{"panorama/layout/custom_game/cs2menus/columns.vxml_c", "cl_", "columns", panorama_hud::kColumnSlots, panorama_hud::kTabSlots},
 		{"panorama/layout/custom_game/cs2menus/notice.vxml_c", "cn_", "notice", 0, 0},
 	};
 	// Lets a reloaded plugin find the windows it left behind.
@@ -108,6 +108,22 @@ namespace
 		}
 	} s_hud;
 
+	struct Window
+	{
+		CEntityHandle entity;
+		bool shown = false;
+		bool capture = false;
+		// Last written values, keyed "panel class" and panel, so unchanged writes are skipped.
+		std::unordered_map<std::string, bool> classes;
+		std::unordered_map<std::string, std::string> vars;
+		// The one class per panel from a set, like its font or color, keyed by panel.
+		std::unordered_map<std::string, std::string> swaps;
+		// Indexes into the entity's name lists and state entries, so writes skip the scans.
+		std::unordered_map<std::string, int> interned;
+		std::unordered_map<uint32_t, int> classEntries;
+		std::unordered_map<uint32_t, int> variableEntries;
+	};
+
 	// The game refuses to intern past this many names per list, and warns.
 	constexpr int kMaxInterned = 1024;
 	// More than one draw of the fullest layout adds: its fixed classes and a page of pictures.
@@ -131,8 +147,13 @@ namespace
 	}
 
 	// The name's index in one of the layout's string lists, appended when new. -1 once the list is full.
-	int Intern(CCSCustomHudLayout *layout, int32_t offset, const CSchemaType_Atomic_CollectionOfT *type, const char *text)
+	int Intern(Window &window, CCSCustomHudLayout *layout, int32_t offset, const CSchemaType_Atomic_CollectionOfT *type, const char *text)
 	{
+		const std::string key = std::to_string(offset) + ' ' + text;
+		if (const auto cached = window.interned.find(key); cached != window.interned.end())
+		{
+			return cached->second;
+		}
 		schema::Collection<CUtlString> strings(&FieldAt<uint8_t>(layout, offset), type);
 		const int count = strings.Count();
 		for (int i = 0; i < count; i++)
@@ -140,7 +161,7 @@ namespace
 			const char *entry = strings.Element(i)->Get();
 			if (entry && strcmp(entry, text) == 0)
 			{
-				return i;
+				return window.interned[key] = i;
 			}
 		}
 		if (count >= kMaxInterned)
@@ -155,14 +176,14 @@ namespace
 		}
 		*added = text;
 		layout->NetworkStateChanged(NetworkStateChangedData(true));
-		return count;
+		return window.interned[key] = count;
 	}
 
 	// status 1 has the class, 0 hasn't.
-	bool SetHasClass(CCSCustomHudLayout *layout, const char *panelId, const char *className, uint32_t status)
+	bool SetHasClass(Window &window, CCSCustomHudLayout *layout, const char *panelId, const char *className, uint32_t status)
 	{
-		const int panel = Intern(layout, s_hud.panelIds, s_hud.panelIdsType, panelId);
-		const int name = Intern(layout, s_hud.classNames, s_hud.classNamesType, className);
+		const int panel = Intern(window, layout, s_hud.panelIds, s_hud.panelIdsType, panelId);
+		const int name = Intern(window, layout, s_hud.classNames, s_hud.classNamesType, className);
 		if (panel < 0 || name < 0)
 		{
 			return false;
@@ -170,11 +191,14 @@ namespace
 		CCSCustomHudLayoutState *state = GlobalState(layout);
 		schema::Collection<uint8_t> entries(&FieldAt<uint8_t>(state, s_hud.hasClasses), s_hud.hasClassesType);
 		const int count = entries.Count();
-		for (int i = 0; i < count; i++)
+		const uint32_t key = static_cast<uint32_t>(panel) << 16 | static_cast<uint32_t>(name);
+		const auto cached = window.classEntries.find(key);
+		for (int i = cached != window.classEntries.end() ? cached->second : 0; i < count; i++)
 		{
 			const uint8_t *entry = entries.Element(i);
 			if (FieldAt<uint16_t>(entry, s_hud.classPanel) == panel && FieldAt<uint16_t>(entry, s_hud.className) == name)
 			{
+				window.classEntries[key] = i;
 				FieldAt<uint32_t>(entries.ElementForModify(i), s_hud.classStatus) = status;
 				state->Notify(NetworkStateChangedData(static_cast<uint32>(s_hud.hasClasses), i));
 				return true;
@@ -185,6 +209,7 @@ namespace
 		{
 			return false;
 		}
+		window.classEntries[key] = count;
 		FieldAt<uint16_t>(added, s_hud.classPanel) = static_cast<uint16_t>(panel);
 		FieldAt<uint16_t>(added, s_hud.className) = static_cast<uint16_t>(name);
 		FieldAt<uint32_t>(added, s_hud.classStatus) = status;
@@ -192,10 +217,10 @@ namespace
 		return true;
 	}
 
-	bool SetDialogVariable(CCSCustomHudLayout *layout, const char *panelId, const char *variable, const char *value)
+	bool SetDialogVariable(Window &window, CCSCustomHudLayout *layout, const char *panelId, const char *variable, const char *value)
 	{
-		const int panel = Intern(layout, s_hud.panelIds, s_hud.panelIdsType, panelId);
-		const int name = Intern(layout, s_hud.variableNames, s_hud.variableNamesType, variable);
+		const int panel = Intern(window, layout, s_hud.panelIds, s_hud.panelIdsType, panelId);
+		const int name = Intern(window, layout, s_hud.variableNames, s_hud.variableNamesType, variable);
 		if (panel < 0 || name < 0)
 		{
 			return false;
@@ -203,11 +228,14 @@ namespace
 		CCSCustomHudLayoutState *state = GlobalState(layout);
 		schema::Collection<uint8_t> entries(&FieldAt<uint8_t>(state, s_hud.variables), s_hud.variablesType);
 		const int count = entries.Count();
-		for (int i = 0; i < count; i++)
+		const uint32_t key = static_cast<uint32_t>(panel) << 16 | static_cast<uint32_t>(name);
+		const auto cached = window.variableEntries.find(key);
+		for (int i = cached != window.variableEntries.end() ? cached->second : 0; i < count; i++)
 		{
 			const uint8_t *found = entries.Element(i);
 			if (FieldAt<uint16_t>(found, s_hud.variablePanel) == panel && FieldAt<uint16_t>(found, s_hud.variableName) == name)
 			{
+				window.variableEntries[key] = i;
 				uint8_t *entry = entries.ElementForModify(i);
 				FieldAt<CUtlString>(entry, s_hud.variableValue) = value;
 				FieldAt<bool>(entry, s_hud.variableSet) = true;
@@ -220,6 +248,7 @@ namespace
 		{
 			return false;
 		}
+		window.variableEntries[key] = count;
 		FieldAt<uint16_t>(added, s_hud.variablePanel) = static_cast<uint16_t>(panel);
 		FieldAt<uint16_t>(added, s_hud.variableName) = static_cast<uint16_t>(name);
 		FieldAt<CUtlString>(added, s_hud.variableValue) = value;
@@ -229,6 +258,8 @@ namespace
 	}
 
 	bool s_mounted[kLayoutCount] = {};
+	// A missing layout is looked for again at most once a second: menus ask for theirs on every draw.
+	float s_nextMountCheck[kLayoutCount] = {};
 	// Clicks decoded from any layout, so the diagnostic can tell a dead click hook from an unclicked menu.
 	int s_clicksSeen = 0;
 
@@ -254,7 +285,7 @@ namespace
 		{"cm-col17", 0x70, 0x70, 0x70}, {"cm-col18", 0xA0, 0xA0, 0xA0}, {"cm-col19", 0x00, 0x00, 0x00}, {"cm-col20", 0xFF, 0x2E, 0xE7},
 	};
 
-	const char *ColorClass(const std::string &hex)
+	const char *NearestPalette(const std::string &hex)
 	{
 		// "#RRGGBB" or "#RRGGBBAA". The palette has no alpha, so it's dropped.
 		unsigned int rgb = 0xFFFFFF;
@@ -279,32 +310,20 @@ namespace
 		return best->className;
 	}
 
-	const char *ControlClass(panorama_hud::View::Control control)
+	const char *ControlClass(MenuItemKind control)
 	{
 		switch (control)
 		{
-			case panorama_hud::View::Control::Toggle:
+			case MenuItemKind::Toggle:
 				return "type-toggle";
-			case panorama_hud::View::Control::Stepper:
+			case MenuItemKind::Stepper:
 				return "type-step";
-			case panorama_hud::View::Control::Choice:
+			case MenuItemKind::Choice:
 				return "type-choice";
 			default:
 				return "";
 		}
 	}
-
-	struct Window
-	{
-		CEntityHandle entity;
-		bool shown = false;
-		bool capture = false;
-		// Last written values, keyed "panel class" and "panel var", so unchanged writes are skipped.
-		std::unordered_map<std::string, bool> classes;
-		std::unordered_map<std::string, std::string> vars;
-		// The one class per panel from a set, like its font or color, keyed by panel.
-		std::unordered_map<std::string, std::string> swaps;
-	};
 
 	Window s_windows[MAXPLAYERS][kLayoutCount];
 
@@ -421,21 +440,20 @@ namespace
 			{
 				return;
 			}
-			SetHasClass(entity, panel.c_str(), cls, present ? 1 : 0);
+			SetHasClass(window, entity, panel.c_str(), cls, present ? 1 : 0);
 			window.classes[key] = present;
 		}
 
 		void Var(const std::string &panel, const std::string &value)
 		{
-			const std::string key = panel + ' ' + panel;
-			auto it = window.vars.find(key);
+			auto it = window.vars.find(panel);
 			if (it != window.vars.end() && it->second == value)
 			{
 				return;
 			}
 			// A word joiner first, or the client localizes a value starting with '#', like a player named "#1".
-			SetDialogVariable(entity, panel.c_str(), panel.c_str(), ("\xE2\x81\xA0" + value).c_str());
-			window.vars[key] = value;
+			SetDialogVariable(window, entity, panel.c_str(), panel.c_str(), ("\xE2\x81\xA0" + value).c_str());
+			window.vars[panel] = value;
 		}
 
 		// Replaces the panel's previous class from the same set, a panel's sets named apart. Empty removes it.
@@ -465,7 +483,7 @@ namespace
 
 		bool VarTouched(const std::string &panel) const
 		{
-			return window.vars.count(panel + ' ' + panel) != 0;
+			return window.vars.count(panel) != 0;
 		}
 
 		// A class only some panels ever get: written once it's there, and from then on.
@@ -490,7 +508,7 @@ namespace
 		{
 			Class(panel, "disabled", row.disabled);
 			Swap(panel, ControlClass(row.control));
-			const bool toggle = row.control == panorama_hud::View::Control::Toggle;
+			const bool toggle = row.control == MenuItemKind::Toggle;
 			if (toggle || Touched(panel, "on"))
 			{
 				Class(panel, "on", toggle && row.on);
@@ -583,8 +601,8 @@ namespace
 				w.Var(value, row.value);
 				if (!row.color.empty())
 				{
-					w.Swap(name, ColorClass(row.color));
-					w.Swap(value, ColorClass(row.color));
+					w.Swap(name, row.color);
+					w.Swap(value, row.color);
 				}
 				for (int k = 0; k < panorama_hud::kRowCells; k++)
 				{
@@ -597,7 +615,7 @@ namespace
 						{
 							// A tier's badge has the scale's colors, which tell 10 tiers apart where the palette doesn't.
 							const panorama_hud::View::Cell &filledCell = row.cells[k];
-							w.Swap(cell, filledCell.tier > 0 ? std::string() : ColorClass(filledCell.color));
+							w.Swap(cell, filledCell.tier > 0 ? std::string() : filledCell.color);
 							w.Swap(cell, filledCell.tier > 0 ? "tier" + std::to_string(filledCell.tier) : std::string(), "tier");
 						}
 						w.Flag(cell, "badge", filled && row.cells[k].toned && !row.cells[k].text.empty());
@@ -878,12 +896,12 @@ namespace
 	// name, like a number, large.
 	void WriteTiles(Writer &w, const panorama_hud::View &view)
 	{
-		w.Swap(w.Id("tiles"), view.tiles == panorama_hud::TileSize::Cards    ? "size-xl"
-							  : view.tiles == panorama_hud::TileSize::Large  ? "size-l"
-							  : view.tiles == panorama_hud::TileSize::Medium ? "size-m"
-																			 : "");
+		w.Swap(w.Id("tiles"), view.tiles == MenuTileSize::Cards    ? "size-xl"
+							  : view.tiles == MenuTileSize::Large  ? "size-l"
+							  : view.tiles == MenuTileSize::Medium ? "size-m"
+																   : "");
 		// What a tile's two lines hold, in characters.
-		const size_t fits = view.tiles == panorama_hud::TileSize::Small ? 28 : view.tiles == panorama_hud::TileSize::Medium ? 44 : 60;
+		const size_t fits = view.tiles == MenuTileSize::Small ? 28 : view.tiles == MenuTileSize::Medium ? 44 : 60;
 		for (int i = 0; i < panorama_hud::kGridSlots; i++)
 		{
 			const bool used = i < static_cast<int>(view.rows.size());
@@ -892,7 +910,7 @@ namespace
 			{
 				const panorama_hud::View::Row &row = view.rows[i];
 				const std::string name = row.text;
-				const char *color = ColorClass(row.color);
+				const std::string &color = row.color;
 				const std::string nameLabel = w.Id("name%d", i);
 				w.Var(nameLabel, name);
 				w.Swap(nameLabel, color);
@@ -954,7 +972,7 @@ namespace
 			{
 				const panorama_hud::View::Row &row = view.rows[i];
 				const std::string name = row.text;
-				const char *color = ColorClass(row.color);
+				const std::string &color = row.color;
 				// A heading and a segment take their color from the styles.
 				const std::string nameLabel = w.Id("name%d", i);
 				w.Var(nameLabel, name);
@@ -1160,9 +1178,9 @@ int panorama_hud::ItemSlots(Layout layout)
 	return kLayouts[static_cast<int>(layout)].items;
 }
 
-int panorama_hud::TileSlots(TileSize size)
+int panorama_hud::TileSlots(MenuTileSize size)
 {
-	return size == TileSize::Cards ? 3 : size == TileSize::Large ? 6 : size == TileSize::Medium ? 12 : kGridSlots;
+	return size == MenuTileSize::Cards ? 3 : size == MenuTileSize::Large ? 6 : size == MenuTileSize::Medium ? 12 : kGridSlots;
 }
 
 int panorama_hud::NavSlots(Layout layout)
@@ -1170,18 +1188,9 @@ int panorama_hud::NavSlots(Layout layout)
 	return kLayouts[static_cast<int>(layout)].nav;
 }
 
-std::string panorama_hud::StripColors(const std::string &text)
+std::string panorama_hud::PaletteClass(const std::string &hex)
 {
-	std::string out;
-	out.reserve(text.size());
-	for (char c : text)
-	{
-		if (static_cast<unsigned char>(c) > 0x10)
-		{
-			out += c;
-		}
-	}
-	return out;
+	return NearestPalette(hex);
 }
 
 int panorama_hud::TextCells(const std::string &text)
@@ -1244,9 +1253,11 @@ bool panorama_hud::Available(Layout layout)
 	}
 	// MultiAddonManager can mount the addon after load, so keep checking.
 	bool &mounted = s_mounted[static_cast<int>(layout)];
-	if (!mounted)
+	float &next = s_nextMountCheck[static_cast<int>(layout)];
+	if (!mounted && MenuNow() >= next)
 	{
 		mounted = g_pFullFileSystem->FileExists(kLayouts[static_cast<int>(layout)].file);
+		next = MenuNow() + 1.0f;
 	}
 	return mounted;
 }
@@ -1318,7 +1329,7 @@ bool panorama_hud::Show(int slot, const View &view)
 	w.Swap(root, view.fontClass);
 	const std::string title = w.Id("title");
 	w.Var(title, view.title);
-	w.Swap(title, ColorClass(view.titleColor));
+	w.Swap(title, view.titleColor);
 	w.Class(w.Id("close"), "hidden", !view.closeButton);
 	// Always there, dimmed when there's nowhere to go or nothing to refresh, so the header doesn't shift around.
 	w.Class(w.Id("back"), "disabled", !view.backButton);
@@ -1329,7 +1340,7 @@ bool panorama_hud::Show(int slot, const View &view)
 	const bool studio = view.layout == Layout::Studio;
 	w.Class(root, "notabs", view.nav.empty() && (studio || (view.page.empty() && view.chips.empty())));
 
-	const std::string navClass = ColorClass(view.navColor);
+	const std::string &navClass = view.navColor;
 	for (int i = 0; i < kLayouts[layout].nav; i++)
 	{
 		const bool used = i < static_cast<int>(view.nav.size());
@@ -1445,7 +1456,7 @@ bool panorama_hud::Show(int slot, const View &view)
 		{
 			const std::string label = w.Id("action_lbl");
 			w.Var(label, view.action);
-			w.Swap(label, ColorClass(view.actionColor));
+			w.Swap(label, view.actionColor);
 			w.Class(action, "disabled", view.actionDisabled);
 		}
 		const std::string action2 = w.Id("action2");
@@ -1701,43 +1712,39 @@ panorama_hud::Click panorama_hud::ParseClick(int slot, uint32_t layoutHandle, co
 void panorama_hud::OnCheckTransmit(CCheckTransmitInfo **infos, int count)
 {
 	// Resolved through the entity system, so a stale handle can't hide an unrelated entity reusing its index.
-	int entityIndex[MAXPLAYERS][kLayoutCount];
-	bool any = false;
+	struct Live
+	{
+		int owner;
+		int index;
+	};
+
+	Live live[MAXPLAYERS * kLayoutCount];
+	int liveCount = 0;
 	for (int owner = 0; owner < MAXPLAYERS; owner++)
 	{
 		for (int layout = 0; layout < kLayoutCount; layout++)
 		{
-			entityIndex[owner][layout] = GetLayout(owner, layout) ? s_windows[owner][layout].entity.GetEntryIndex() : -1;
-			any = any || entityIndex[owner][layout] >= 0;
+			if (GetLayout(owner, layout))
+			{
+				live[liveCount++] = {owner, s_windows[owner][layout].entity.GetEntryIndex()};
+			}
 		}
 	}
-	if (!any)
-	{
-		return;
-	}
 
-	for (int i = 0; i < count; i++)
+	for (int i = 0; i < count && liveCount > 0; i++)
 	{
 		CCheckTransmitInfo *info = infos[i];
 		const int recipient = info->m_nPlayerSlot.Get();
-		for (int owner = 0; owner < MAXPLAYERS; owner++)
+		for (int k = 0; k < liveCount; k++)
 		{
-			for (int layout = 0; layout < kLayoutCount; layout++)
+			// The engine can drop the entity from its owner's snapshot after a viewpoint change, like respawning out of spectate.
+			if (live[k].owner == recipient)
 			{
-				const int index = entityIndex[owner][layout];
-				if (index < 0)
-				{
-					continue;
-				}
-				// The engine can drop the entity from its owner's snapshot after a viewpoint change, like respawning out of spectate.
-				if (owner == recipient)
-				{
-					info->m_pTransmitEntity->Set(index);
-				}
-				else
-				{
-					info->m_pTransmitEntity->Clear(index);
-				}
+				info->m_pTransmitEntity->Set(live[k].index);
+			}
+			else
+			{
+				info->m_pTransmitEntity->Clear(live[k].index);
 			}
 		}
 	}
@@ -1818,9 +1825,10 @@ void panorama_hud::OnLevelShutdown()
 		}
 	}
 	// The next map may mount different addons.
-	for (bool &mounted : s_mounted)
+	for (int layout = 0; layout < kLayoutCount; layout++)
 	{
-		mounted = false;
+		s_mounted[layout] = false;
+		s_nextMountCheck[layout] = 0.0f;
 	}
 }
 

@@ -1,5 +1,5 @@
 // CS2Menus menu labels and chat replies. Section name is the phrase key used in code.
-// To add a language, copy the "en" line and change the key, keeping the SAME format specifiers and {tokens}.
+// To add a language, copy the "en" line and change the key, keeping the SAME {tokens}.
 // Menu labels carry no color tags, they would show as text.
 
 "Phrases"
@@ -75,8 +75,8 @@
 	{
 		"en"	"{red}Menus need the cs2menus workshop addon, which this server doesn't have."
 	}
-	"Menus need the cs2menus workshop addon, which this server doesn't have: %s"
+	"Menus need the cs2menus workshop addon, which this server doesn't have: {url}"
 	{
-		"en"	"{red}Menus need the cs2menus workshop addon, which this server doesn't have: {default}%s"
+		"en"	"{red}Menus need the cs2menus workshop addon, which this server doesn't have: {default}{url}"
 	}
 }

@@ -10,6 +10,7 @@
 #include <array>
 #include <cstdint>
 #include <functional>
+#include <optional>
 #include <mutex>
 #include <string>
 #include <thread>
@@ -24,26 +25,9 @@ struct MenuManagerSettings
 	std::string panoramaTitleColor = "#FFFFFF";
 	std::string panoramaItemColor = "#FFFFFF";
 	std::string panoramaDisabledColor = "#707070";
-	bool panoramaSounds = true;
+	bool panoramaSounds = false;
 	// The addon's workshop page, given to players when the server lacks it. Empty without a workshop id.
 	std::string addonUrl;
-};
-
-// What a MenuItem's kind becomes inside: the value it holds, and how it is drawn and picked.
-enum class MenuItemType : int
-{
-	Normal,
-	Toggle,
-	Stepper,
-	Choice,
-};
-
-enum class MenuItemRole : int
-{
-	Button,
-	Readout,
-	Input,
-	Heading,
 };
 
 using MenuItemSelectFn = decltype(MenuSpec::onSelect);
@@ -127,62 +111,35 @@ public:
 	// Lets the API run engine-touching work inline, or defer it to GameFrame off-thread.
 	void SetMainThread();
 
-	bool OnMainThread() const;
-
 	// Resolve a viewing player's language key for label translation.
 	// Set by the plugin from the client's reported cl_language.
 	// When unset (or it returns ""), the translation default language is used.
 	void SetLanguageResolver(std::function<std::string(int slot)> resolver);
 
 private:
-	struct MenuItem
+	// As Fill leaves it: codes stripped, values in range, class-safe tokens.
+	struct MenuItem : ::MenuItem
 	{
-		std::string text;
-		std::string info; // MenuItem::id
-		MenuTone tone = MenuTone::Default;
-		bool disabled = false;
-		MenuItemType type = MenuItemType::Normal;
-		int value = 0;
-		// Stepper
-		int min = 0;
-		int max = 0;
-		int step = 1;
-		// Choice
-		std::vector<std::string> options;
-		int section = -1;
-		std::string image;
-		std::string subtext;
-		// List with columns: under the headings, and listed in the popup beside the window by the button at the row's end.
-		std::vector<MenuCell> cells;
-		std::vector<std::string> details;
-		// Studio: in the control panel beside the preview rather than on a page.
-		bool control = false;
-		MenuItemRole role = MenuItemRole::Button;
-		bool highlight = false;
-		int span = 1;
-		// Tile badges. rarity, tagStyle and imageTint are stored as class-safe tokens.
-		std::string rarity;
-		std::string imageTint;
-		std::string tag;
-		std::string tagStyle;
-		int teams = 0;
-		bool locked = false;
-		MenuCorner corner = MenuCorner::None;
+		int sectionIndex = -1; // into MenuDef::sections
 	};
 
-	// See ::MenuInfo.
-	struct MenuInfo
+	// The popup beside the window: a Stepper's or Choice's, a chip's options, every tab, the jump letters or a row's details.
+	struct Popup
 	{
-		std::string title;
-		std::string subtitle;
-		std::string subtitleRarity;
-		float meter = -1.0f;
-		float rangeMin = 0.0f;
-		float rangeMax = 1.0f;
-		std::vector<float> bands;
-		std::string meterLabel;
-		std::string meterValue;
-		std::vector<std::pair<std::string, std::string>> rows;
+		enum class Kind
+		{
+			None,
+			Value,
+			Chip,
+			Tabs,
+			Jump,
+			Details,
+		};
+
+		Kind kind = Kind::None;
+		int index = -1; // the item, or the chip
+
+		bool operator==(const Popup &) const = default;
 	};
 
 	struct MenuDef
@@ -199,45 +156,15 @@ private:
 
 		// See MenuChip. An action keeps nothing, its `selected` is whether it's drawn lit.
 		// A note is its label and `value`, and takes no click.
-		struct Chip
-		{
-			std::string label;
-			std::vector<std::string> options;
-			// By option, Default where the vector ends.
-			std::vector<MenuTone> tones;
-			// By option, none where the vector ends.
-			std::vector<std::string> images;
-			int selected = -1;
-			bool action = false;
-			bool note = false;
-			std::string value;
-		};
-
-		std::vector<Chip> chips;
+		std::vector<MenuChip> chips;
 		MenuChipFn onChip;
 
-		// See MenuColumn.
-		struct Column
-		{
-			std::string label;
-			int cells = 0;
-			int sort = 0;
-		};
-
-		std::vector<Column> columns;
+		std::vector<MenuColumn> columns;
 		MenuColumnFn onColumn;
 		bool edited = false;
 
 		// The plugin's tabs in place of the sections'.
-		struct Tab
-		{
-			std::string label;
-			bool selected = false;
-			bool marked = false;
-			bool pinned = false;
-		};
-
-		std::vector<Tab> tabs;
+		std::vector<MenuTab> tabs;
 		MenuTabFn onTab;
 		MenuInputClearFn onInputClear;
 		// The item area of a page without items.
@@ -255,7 +182,7 @@ private:
 		int pinned = -1;
 		// Beside the pinned item's button.
 		int secondary = -1;
-		MenuInfo info;
+		::MenuInfo info;
 		bool exitButton = true;
 		bool closeOnSelect = true;
 		int startItem = -1; // the first selected item, -1 for none
@@ -263,6 +190,8 @@ private:
 		char indexDelimiter = 0;
 		// Out of every display, freed on the next Tick. Update refuses it.
 		bool ended = false;
+		// An Update from off the game thread, applied on the next frame.
+		std::optional<MenuSpec> pendingUpdate;
 	};
 
 	// A menu in a display's history, and where the player was in it.
@@ -274,6 +203,11 @@ private:
 
 	struct PlayerMenu
 	{
+		// The last display queued off the game thread, see Show.
+		MenuHandle queued = kInvalidMenuHandle;
+		// The click rate limit, see OnPanoramaClick.
+		float clickTokens = 0.0f;
+		float clickAt = 0.0f;
 		bool active = false;
 		// Active but hidden and deaf to input, see SuspendMenu.
 		bool suspended = false;
@@ -299,9 +233,7 @@ private:
 		// Studio: the same for the control panel's slots.
 		std::vector<int> controlSlots;
 		std::vector<int> controlOptions;
-		// The Stepper or Choice being edited, -1 for none, -2 - n for chip n's options, kEditTabs for the list of every tab,
-		// kEditJump for the jump letters, kEditDetails - n for row n's details.
-		int editItem = -1;
+		Popup popup;
 		// Waiting for chat with the menu up, see BeginMenuInput. Only while inputMenu is still the one shown.
 		MenuHandle inputMenu = kInvalidMenuHandle;
 		std::string inputPrompt;
@@ -371,8 +303,10 @@ private:
 	MenuItem *FindItem(MenuHandle menu, int item);
 	const MenuItem *FindItem(MenuHandle menu, int item) const;
 
-	// Core of DisplayMenu.
+	bool OnMainThread() const;
+
 	// Assumes m_mutex held, runs on main, schedules off m_curtime.
+	bool ShowLocked(MenuHandle menu, int slot, MenuShow how, float duration);
 	bool DisplayLocked(MenuHandle menu, int slot, float duration);
 
 	// Close slot's display and fire its MenuEnd. The callbacks may show or cancel menus meanwhile.
@@ -394,7 +328,7 @@ private:
 	static std::array<int, panorama_hud::kStepButtons> StepCounts(const MenuItem &item);
 	// Flips a Toggle, starts editing a Stepper or Choice.
 	void ActivateValueItem(int slot, int itemIndex);
-	// The item behind pm.editItem, or nullptr once it's gone, disabled or not a Stepper/Choice.
+	// The item behind a Value popup, or nullptr once it's gone, disabled or not a Stepper/Choice.
 	const MenuItem *EditedItem(int slot) const;
 	void PickChip(int slot, int chip, int selected);
 	// Close or Back with unsaved changes: asks first and calls `leave` on Discard. False when nothing is edited.
@@ -419,8 +353,8 @@ private:
 	bool InHistory(int slot, MenuHandle menu) const;
 
 	// Step through the history. False when there is nothing that way.
-	bool StepBack(int slot);
-	bool StepForward(int slot);
+	bool GoBack(int slot);
+	bool GoForward(int slot);
 	bool HasBack(int slot) const;
 	bool HasForward(int slot) const;
 
@@ -450,6 +384,8 @@ private:
 
 	std::vector<Page> Pages(const MenuDef &def) const;
 	int PageOf(const MenuDef &def, int item) const;
+	// -1 for none, and for an empty id.
+	static int IndexOf(const MenuDef &def, const std::string &id);
 
 	struct IndexRange
 	{
@@ -461,7 +397,7 @@ private:
 	std::vector<IndexRange> Groups(const MenuDef &def, int most) const;
 	// A list or grid in letter order without sections or tabs, longer than a page:
 	// the letters the jump chip offers, at most kJumpSlots, the smallest neighbors sharing one. Empty for any other menu.
-	std::vector<IndexRange> JumpLetters(const MenuDef &def) const;
+	std::vector<IndexRange> JumpLetters(const MenuDef &def, const std::vector<Page> &pages) const;
 	// A Choice the showcase and the studio draw in place, as that many segments. 0 for any other item.
 	static int Segments(const MenuItem &item);
 	// An option's own text, and the second line it carries after a line break.
@@ -500,7 +436,7 @@ private:
 	// The item behind the `index`th row of `page`, skipping those off the pages. -1 past the end.
 	int PageItem(const MenuDef &def, const Page &page, int index) const;
 	// The biggest size every section fits one page of, at least the menu's own.
-	panorama_hud::TileSize TileSize(const MenuDef &def) const;
+	MenuTileSize TileSize(const MenuDef &def) const;
 	// Runs `change` on a menu's paging while its viewers keep their page's first item.
 	void Repage(MenuHandle menu, MenuDef &def, const std::function<void()> &change);
 	// Shown after an item's text: a value item's value, else its subtext. Nothing for a readout, its subtext leads.
@@ -523,15 +459,12 @@ private:
 	MenuHandle NewMenu(int owner, const MenuSpec &spec);
 	// Everything `spec` says, over what `def` held.
 	void Fill(MenuDef &def, const MenuSpec &spec);
-	// Text without color codes, telling the owner's log once that it had some.
-	std::string Plain(const MenuDef &def, const std::string &text);
+	// Text without color codes, telling the owner's log once that it had some. `lines` keeps line breaks.
+	std::string Plain(const MenuDef &def, const std::string &text, bool lines = false);
 	// A menu no display holds any more.
 	// False while a display still holds it.
 	bool FreeMenu(MenuHandle menu);
-	bool DisplayMenu(MenuHandle menu, int slot, float duration, float curtime);
-	bool PushMenu(MenuHandle menu, int slot, float duration, float curtime);
-	bool ReplaceMenu(MenuHandle menu, int slot, float duration, float curtime);
-	// A tone's color, `base` for Default.
+	// A tone's palette class, `base` for Default.
 	std::string ToneColor(MenuTone tone, const std::string &base) const;
 
 	// Tells a player the server lacks the addon, with its link. At most every kAddonWarnSeconds.
@@ -540,9 +473,9 @@ private:
 
 	std::unordered_map<MenuHandle, MenuDef> m_menus;
 	MenuHandle m_nextHandle = 1;
-	PlayerMenu m_players[MAXPLAYERS + 1];
-	Notice m_notices[MAXPLAYERS + 1];
-	float m_addonWarned[MAXPLAYERS + 1] = {};
+	PlayerMenu m_players[MAXPLAYERS];
+	Notice m_notices[MAXPLAYERS];
+	float m_addonWarned[MAXPLAYERS] = {};
 	// Owners told their text had color codes.
 	std::vector<int> m_colorWarned;
 	// Ended menus to free, see Tick.
@@ -558,9 +491,12 @@ private:
 	std::vector<std::function<void()>> m_pending;
 
 	MenuManagerSettings m_settings;
+	std::string m_titleClass;
+	std::string m_itemClass;
+	std::string m_disabledClass;
 	// Guards against unbounded reentrancy when a consumer callback re-enters API.
 	int m_callbackDepth = 0;
-	// Latest MenuNow time, refreshed by Tick/PollButtons/DisplayMenu so scheduling doesn't need it threaded through every call.
+	// Latest MenuNow time, refreshed by Tick/PollButtons/Show so scheduling doesn't need it threaded through every call.
 	float m_curtime = 0.0f;
 
 	// Maps a slot to its language key for label translation (see SetLanguageResolver).

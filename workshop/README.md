@@ -25,7 +25,7 @@ Unlike the rest of this repository, everything in this folder is licensed under 
 - **Id budget.** The game interns at most 1024 panel ids and dialog variables per layout, and `studio.xml` uses the most, 587.
   `gen_layouts.py` prints the counts, budget any new id.
 - **Widths.** The server can't measure text: what fits a tab row is guessed from the pixel constants at the top of
-  `src/menu/manager.cpp` (`kTabRow` and the ones beside it). Change them with the styles.
+  `src/menu/view.cpp` (`kTabRow` and the ones beside it). Change them with the styles.
 - **Palette and fonts.** `cm-col<N>` in `menu.css` match `kPalette` in `panorama_hud.cpp`, the classes in `fonts.css` match
   `kPanoramaFonts` in `src/cs2menus.cpp`.
 - **Generated styles.** Not edited by hand. Rerun and republish after a game update adds items.

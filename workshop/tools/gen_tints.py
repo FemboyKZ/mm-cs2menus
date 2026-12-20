@@ -1,5 +1,5 @@
 """Builds tints.css from the game's graffiti tints: a disc in each tint's color, as the tile image "tint_<id>", and
-a "tint-<id>" class washing any tile image in it (ICS2Menus::SetItemImageTint).
+a "tint-<id>" class washing any tile image in it (MenuItem::tint).
 
     pip install vpk
     py gen_tints.py "<CS2>/game/csgo/pak01_dir.vpk"

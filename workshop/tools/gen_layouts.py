@@ -17,7 +17,7 @@ LAYOUTS = os.path.join(
     "cs2menus",
 )
 
-TABS = 10  # kGridTabs, kShowcaseTabs
+TABS = 10  # kTabSlots
 ROWS = 18  # kItemSlots
 CHIPS = 6  # kChipSlots
 LIST = 16  # kListSlots

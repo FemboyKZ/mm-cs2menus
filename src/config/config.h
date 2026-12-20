@@ -15,7 +15,7 @@ struct MenuPanoramaCfg
 	std::string titleColor = "#FFFFFF";
 	std::string itemColor = "#FFFFFF";
 	std::string disabledColor = "#707070";
-	bool sounds = true;
+	bool sounds = false;
 };
 
 struct MenuConfig

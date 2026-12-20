@@ -4,8 +4,8 @@
     "display_name": "CS2 Menu API Consumer Example",
     "description": "Test consumer for the cs2menus C++ interface",
     "author": "jvnipers",
-    "url": "http://github.com/FemboyKZ/mm-cs2menus",
+    "url": "https://github.com/FemboyKZ/mm-cs2menus",
     "log_tag": "MENU-TEST",
     "license": "GPLv3",
-    "version": "1.0.0"
+    "version": "2.0.0"
 }

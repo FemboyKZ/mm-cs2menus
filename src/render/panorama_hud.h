@@ -1,6 +1,8 @@
 #ifndef _INCLUDE_MENU_PANORAMA_HUD_H_
 #define _INCLUDE_MENU_PANORAMA_HUD_H_
 
+#include "interfaces/cs2menus/ics2menus.h"
+
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -27,24 +29,16 @@ namespace panorama_hud
 	// Fixed by the layouts.
 	// The game interns at most 1024 panel ids and dialog variable names per layout.
 	constexpr int kItemSlots = 18;
-	// Grid tiles (6 x 4 at the smallest size), and the tab row's tabs of the list, the grid and the columns.
+	// Grid tiles (6 x 4 at the smallest size).
 	constexpr int kGridSlots = 24;
-	constexpr int kGridTabs = 10;
+	constexpr int kTabSlots = 10;
 
-	// Grid tile sizes, the grid's cg_tiles gets no class, "size-m", "size-l" or "size-xl".
-	enum class TileSize
-	{
-		Small,  // 6 x 4
-		Medium, // 4 x 3
-		Large,  // 3 x 2
-		Cards,  // 3 x 1
-	};
-	int TileSlots(TileSize size);
-	// Showcase and studio buttons, and section tabs. A page holds 3 x 6 items: the slots past those are for the ones that
+	// The grid's cg_tiles gets no class, "size-m", "size-l" or "size-xl".
+	int TileSlots(MenuTileSize size);
+	// Showcase and studio buttons. A page holds 3 x 6 items: the slots past those are for the ones that
 	// take more than one, a Choice drawn as a segment per option.
 	constexpr int kShowcaseSlots = 24;
 	constexpr int kShowcasePage = 18;
-	constexpr int kShowcaseTabs = 10;
 	// The most options a Choice is drawn in place with, a row of segments. More open the list popup.
 	constexpr int kSegments = 5;
 	// Studio control panel buttons (3 x 6), and its tabs, one per section of the control items.
@@ -78,7 +72,7 @@ namespace panorama_hud
 	// CS_UM_CustomHudClicked
 	constexpr int kClickMessageId = 390;
 
-	// Text is plain, colors are "#RRGGBB" snapped to the addon's palette.
+	// Text is plain, colors are palette classes, see PaletteClass.
 	struct View
 	{
 		struct Cell
@@ -89,33 +83,15 @@ namespace panorama_hud
 			bool toned = false; // drawn on a pill, as its tone isn't the row's
 		};
 
-		enum class Control
-		{
-			None,
-			Toggle,
-			Stepper,
-			Choice,
-		};
-
-		// Same order as MenuCorner.
-		enum class Corner
-		{
-			None,
-			Star,
-			StarOn,
-			StarUndo,
-			Copy,
-		};
-
 		struct Row
 		{
 			std::string text;
-			std::string color;       // "#RRGGBB", snapped to the palette
+			std::string color;
 			std::vector<Cell> cells; // list with columns: at most kRowCells
 			bool details = false;    // list with columns: the button at the row's end
 			std::string value;       // right-aligned, in the text's color
 			bool disabled = false;
-			Control control = Control::None;
+			MenuItemKind control = MenuItemKind::Button;
 			bool on = false;       // Toggle
 			std::string image;     // an image tile's picture, like "ak47". Not in the list.
 			std::string imageTint; // a tint-<token> class on the image
@@ -126,7 +102,7 @@ namespace panorama_hud
 			std::string tagStyle; // a class-safe token, "" for the plain look
 			int teams = 0;        // bit 1 T, bit 2 CT
 			bool locked = false;
-			Corner corner = Corner::None;
+			MenuCorner corner = MenuCorner::None;
 			// Showcase and studio buttons: a readout shows `value` as a small label over its text and isn't pressed,
 			// a highlight takes the accent, a span is how many of the three columns it takes.
 			bool readout = false;
@@ -212,7 +188,7 @@ namespace panorama_hud
 		// Everything but the header hidden, from the collapse button left of close.
 		bool collapsed = false;
 		std::vector<Row> rows; // at most ItemSlots(layout): list rows or grid tiles
-		TileSize tiles = TileSize::Small;
+		MenuTileSize tiles = MenuTileSize::Small;
 		std::vector<Nav> nav; // at most NavSlots(layout): the tab row, empty hides it
 		// The tab the ones without room hide behind, like "+3": its place among `nav`, -1 for none.
 		int navMore = -1;
@@ -414,8 +390,8 @@ namespace panorama_hud
 	int ItemSlots(Layout layout);
 	int NavSlots(Layout layout);
 
-	// Drops chat color codes.
-	std::string StripColors(const std::string &text);
+	// The palette class nearest a "#RRGGBB" or "#RRGGBBAA" color.
+	std::string PaletteClass(const std::string &hex);
 
 	// How wide a text runs, in characters: 2 for the wide ones (CJK, fullwidth), 0 for what takes no room.
 	// The server can't measure text, this is what its guesses at what fits go by.
