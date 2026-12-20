@@ -1,5 +1,5 @@
 #include "manager_internal.h"
-#include "src/lang/translations.h"
+#include "lang/translations.h"
 
 #include <algorithm>
 #include <cctype>
@@ -11,25 +11,6 @@ using namespace menu_internal;
 
 namespace
 {
-	// As panorama_hud's message and list row tones: 0 none, 1 ok, 2 warn, 3 bad.
-	int ToneIndex(MenuTone tone)
-	{
-		return tone == MenuTone::Ok ? 1 : tone == MenuTone::Warn ? 2 : tone == MenuTone::Bad ? 3 : 0;
-	}
-
-	// What a tab row holds, in pixels as the layouts' styles lay it out.
-	// The server can't measure text, so a tab's width is guessed from its characters, on the wide side:
-	// one that would have fit going behind "+N" beats one cut off.
-	constexpr int kTabCell = 10;     // a 15px uppercase character
-	constexpr int kTabPadding = 30;  // a tab's padding and margin
-	constexpr int kTabDot = 13;      // a marked tab's dot
-	constexpr int kTabMore = 76;     // "+N" with its caret
-	constexpr int kTabPager = 130;   // the page arrows at the row's end
-	constexpr int kChipCell = 8;     // a 13px bold character
-	constexpr int kChipPadding = 32; // a chip's padding, border and margin
-	constexpr int kChipCaret = 16;
-	constexpr int kTabRow = 860; // the 908 wide box's inner width
-
 	// The first character, uppercased when ASCII.
 	// With a delimiter it skips a leading prefix of up to 5 letters or digits ending in it, see MenuSpec::indexDelimiter.
 	std::string IndexLetter(const std::string &text, char delimiter)
@@ -69,38 +50,42 @@ int MenuManager::PinnedItem(const MenuDef &def) const
 {
 	const panorama_hud::Layout layout = PanoramaLayout(def);
 	const bool showcase = layout == panorama_hud::Layout::Showcase || layout == panorama_hud::Layout::Studio;
-	return showcase && def.pinned >= 0 && def.pinned < static_cast<int>(def.items.size()) ? def.pinned : -1;
+	return showcase && def.pinnedItem >= 0 ? def.pinnedItem : -1;
 }
 
 int MenuManager::SecondaryItem(const MenuDef &def) const
 {
-	const bool valid = def.secondary >= 0 && def.secondary < static_cast<int>(def.items.size()) && def.secondary != def.pinned;
-	return valid && PinnedItem(def) >= 0 ? def.secondary : -1;
+	return def.secondaryItem >= 0 && def.secondaryItem != def.pinnedItem && PinnedItem(def) >= 0 ? def.secondaryItem : -1;
 }
 
 bool MenuManager::StudioImages(const MenuDef &def, int section)
 {
-	return std::any_of(def.items.begin(), def.items.end(),
-					   [section](const MenuItem &item) { return !item.control && item.sectionIndex == section && !item.image.empty(); });
+	for (size_t i = 0; i < def.items.size(); i++)
+	{
+		if (!def.items[i].control && def.itemSections[i] == section && !def.items[i].image.empty())
+		{
+			return true;
+		}
+	}
+	return false;
 }
 
 std::vector<int> MenuManager::StudioControls(const MenuDef &def, const std::string &tab, std::vector<std::string> &tabs)
 {
-	auto sectionOf = [&def](const MenuItem &item)
-	{ return item.sectionIndex >= 0 && item.sectionIndex < static_cast<int>(def.sections.size()) ? def.sections[item.sectionIndex] : std::string(); };
+	auto sectionOf = [&def](int item) { return def.itemSections[item] >= 0 ? def.sections[def.itemSections[item]] : std::string(); };
 	tabs.clear();
-	for (const MenuItem &item : def.items)
+	for (int i = 0; i < static_cast<int>(def.items.size()); i++)
 	{
-		if (item.control && std::find(tabs.begin(), tabs.end(), sectionOf(item)) == tabs.end())
+		if (def.items[i].control && std::find(tabs.begin(), tabs.end(), sectionOf(i)) == tabs.end())
 		{
-			tabs.push_back(sectionOf(item));
+			tabs.push_back(sectionOf(i));
 		}
 	}
 	const std::string shown = tabs.empty() || std::find(tabs.begin(), tabs.end(), tab) != tabs.end() ? tab : tabs.front();
 	std::vector<int> items;
 	for (int i = 0; i < static_cast<int>(def.items.size()); i++)
 	{
-		if (def.items[i].control && sectionOf(def.items[i]) == shown)
+		if (def.items[i].control && sectionOf(i) == shown)
 		{
 			items.push_back(i);
 		}
@@ -140,11 +125,11 @@ MenuTileSize MenuManager::TileSize(const MenuDef &def) const
 		{
 			continue;
 		}
-		run = def.items[i].sectionIndex == section ? run + 1 : 1;
-		section = def.items[i].sectionIndex;
+		run = def.itemSections[i] == section ? run + 1 : 1;
+		section = def.itemSections[i];
 		longest = std::max(longest, run);
 	}
-	const MenuTileSize own = def.tileSize;
+	const MenuTileSize own = def.tiles;
 	for (auto size = MenuTileSize::Cards; size > own; size = static_cast<MenuTileSize>(static_cast<int>(size) - 1))
 	{
 		if (longest <= panorama_hud::TileSlots(size))
@@ -191,7 +176,7 @@ std::vector<MenuManager::Page> MenuManager::Pages(const MenuDef &def) const
 		{
 			continue;
 		}
-		const int section = def.items[i].sectionIndex;
+		const int section = def.itemSections[i];
 		// A tab with image tiles holds fewer than one of buttons.
 		if (buttons && (pages.empty() || pages.back().section != section))
 		{
@@ -258,7 +243,7 @@ std::string MenuManager::ValueText(int slot, const MenuDef &def, const MenuItem 
 	switch (item.kind)
 	{
 		case MenuItemKind::Toggle:
-			return g_MenuTranslations.Translate(Lang(slot), item.value ? "On" : "Off");
+			return MENU_Label(slot, item.value ? "On" : "Off");
 		case MenuItemKind::Stepper:
 			return std::to_string(item.value);
 		case MenuItemKind::Choice:
@@ -325,13 +310,10 @@ void MenuManager::RefreshMenu(MenuHandle menu)
 		m_pending.push_back([this, menu] { RefreshMenu(menu); });
 		return;
 	}
-	for (int slot = 0; slot < MAXPLAYERS; slot++)
+	const MenuDef *def = Find(menu);
+	if (def && m_players[def->slot].active && m_players[def->slot].handle == menu)
 	{
-		PlayerMenu &pm = m_players[slot];
-		if (pm.active && pm.handle == menu)
-		{
-			Render(slot);
-		}
+		Render(def->slot);
 	}
 }
 
@@ -449,7 +431,7 @@ std::vector<MenuManager::TabEntry> MenuManager::Tabs(int slot, const MenuDef &de
 		}
 		else
 		{
-			const std::string format = g_MenuTranslations.Translate(Lang(slot), "Page {n}");
+			const std::string format = MENU_Label(slot, "Page {n}");
 			label = FillTemplate(format, {{"n", std::to_string(tabs.size() + 1)}});
 		}
 		tabs.push_back({std::move(label), section == current, false, false, p});
@@ -460,72 +442,6 @@ std::vector<MenuManager::TabEntry> MenuManager::Tabs(int slot, const MenuDef &de
 		tabs.clear();
 	}
 	return tabs;
-}
-
-std::vector<int> MenuManager::FitTabs(panorama_hud::Layout layout, const std::vector<TabEntry> &tabs,
-									  const std::vector<panorama_hud::View::Chip> &chips, bool paged)
-{
-	const int count = static_cast<int>(tabs.size());
-	const int slots = panorama_hud::NavSlots(layout);
-	// The studio's row wraps, only the buttons run out there. The page arrows and the chips share the row.
-	int room = layout == panorama_hud::Layout::Studio ? INT_MAX : kTabRow;
-	room -= paged && layout != panorama_hud::Layout::Studio ? kTabPager : 0;
-	for (size_t i = 0; layout != panorama_hud::Layout::Studio && i < chips.size(); i++)
-	{
-		const panorama_hud::View::Chip &chip = chips[i];
-		room -= kChipPadding + (chip.menu ? kChipCaret : 0)
-				+ kChipCell * (panorama_hud::TextCells(chip.label) + (chip.value.empty() ? 0 : panorama_hud::TextCells(chip.value) + 1));
-	}
-	auto width = [&tabs](int i) { return kTabPadding + (tabs[i].marked ? kTabDot : 0) + kTabCell * panorama_hud::TextCells(tabs[i].label); };
-	long long total = 0;
-	for (int i = 0; i < count; i++)
-	{
-		total += width(i);
-	}
-	std::vector<int> fits;
-	if (count <= slots && total <= room)
-	{
-		for (int i = 0; i < count; i++)
-		{
-			fits.push_back(i);
-		}
-		return fits;
-	}
-	// The selected one and the pinned stay whatever happens, the others in order while there's room beside "+N".
-	std::vector<bool> kept(count, false);
-	long long used = kTabMore;
-	int left = slots - 1;
-	for (int i = 0; i < count && left > 0; i++)
-	{
-		if (tabs[i].selected || tabs[i].pinned)
-		{
-			kept[i] = true;
-			used += width(i);
-			left--;
-		}
-	}
-	for (int i = 0; i < count && left > 0; i++)
-	{
-		if (kept[i])
-		{
-			continue;
-		}
-		if (used + width(i) > room)
-		{
-			break;
-		}
-		kept[i] = true;
-		used += width(i);
-		left--;
-	}
-	for (int i = 0; i < count; i++)
-	{
-		if (kept[i])
-		{
-			fits.push_back(i);
-		}
-	}
-	return fits;
 }
 
 void MenuManager::RenderPanorama(int slot)
@@ -560,11 +476,11 @@ void MenuManager::RenderPanorama(int slot)
 	if (pm.messageUntil > 0.0f)
 	{
 		view.message = pm.message;
-		view.messageTone = ToneIndex(pm.messageTone);
+		view.messageTone = pm.messageTone;
 	}
 	if (def->edited)
 	{
-		view.edited = g_MenuTranslations.Translate(Lang(slot), "Edited");
+		view.edited = MENU_Label(slot, "Edited");
 	}
 	view.scope = def->scope;
 	view.scopeTeams = def->scopeTeams;
@@ -640,7 +556,7 @@ void MenuManager::RenderPanorama(int slot)
 	view.title = def->title;
 	view.titleColor = titleColor;
 	view.navColor = itemColor;
-	view.closeButton = def->exitButton;
+	view.closeButton = def->closeButton;
 	view.backButton = HasBack(slot);
 	view.forwardButton = HasForward(slot);
 	view.refreshButton = static_cast<bool>(def->onRefresh);
@@ -658,12 +574,12 @@ void MenuManager::RenderPanorama(int slot)
 		view.action2 = def->items[secondary].text;
 		view.action2Disabled = def->items[secondary].disabled;
 	}
+	pm.controlSlots.clear();
+	pm.controlOptions.clear();
 	if (view.layout == panorama_hud::Layout::Studio)
 	{
 		std::vector<std::string> tabs;
 		const std::vector<int> controls = StudioControls(*def, pm.controlTab, tabs);
-		pm.controlSlots.clear();
-		pm.controlOptions.clear();
 		for (int i : controls)
 		{
 			const MenuItem &item = def->items[i];
@@ -701,7 +617,6 @@ void MenuManager::RenderPanorama(int slot)
 			view.controlTabs.push_back({tabs[i], known ? tabs[i] == pm.controlTab : i == 0});
 		}
 		// The pill: how to stop while turning, else the plugin's parts or how to start, or none when the plugin hid it.
-		const std::string lang = Lang(slot);
 		auto part = [](std::vector<panorama_hud::View::HintPart> &parts, const std::string &keys, const std::string &text)
 		{
 			panorama_hud::View::HintPart p;
@@ -718,16 +633,16 @@ void MenuManager::RenderPanorama(int slot)
 					key.clear();
 				}
 			}
-			p.text = StripCodes(text);
+			p.text = text;
 			parts.push_back(std::move(p));
 		};
 		if (view.turning)
 		{
-			part(view.hint, "LMB", g_MenuTranslations.Translate(lang, "Stop turning"));
+			part(view.hint, "LMB", MENU_Label(slot, "Stop turning"));
 		}
 		else if (pm.hint.empty() && !pm.hintHidden)
 		{
-			part(view.hint, "LMB", g_MenuTranslations.Translate(lang, "Turn the view"));
+			part(view.hint, "LMB", MENU_Label(slot, "Turn the view"));
 		}
 		else
 		{
@@ -745,8 +660,8 @@ void MenuManager::RenderPanorama(int slot)
 			part(view.help, keys, text);
 		}
 		view.helpOpen = pm.helpOpen;
-		view.helpTitle = g_MenuTranslations.Translate(lang, "Keys");
-		view.hintToggle = g_MenuTranslations.Translate(lang, pm.hintOff ? "Show key hints" : "Hide key hints");
+		view.helpTitle = MENU_Label(slot, "Keys");
+		view.hintToggle = MENU_Label(slot, pm.hintOff ? "Show key hints" : "Hide key hints");
 		view.mirrored = pm.mirrored;
 	}
 	const bool columns = view.layout == panorama_hud::Layout::Columns;
@@ -816,7 +731,7 @@ void MenuManager::RenderPanorama(int slot)
 		if (columns)
 		{
 			// Its section is its column, in the order added.
-			const int column = std::max(item.sectionIndex, 0);
+			const int column = std::max(def->itemSections[i], 0);
 			row.heading = item.kind == MenuItemKind::Heading;
 			row.half = item.span < 2 && !row.heading;
 			if (row.heading)
@@ -920,7 +835,7 @@ void MenuManager::RenderPanorama(int slot)
 			at++;
 		}
 		panorama_hud::View::Chip jump;
-		jump.label = g_MenuTranslations.Translate(Lang(slot), "Jump to");
+		jump.label = MENU_Label(slot, "Jump to");
 		jump.value = letters[at].label;
 		jump.menu = true;
 		view.chips.push_back(jump);
@@ -946,7 +861,7 @@ void MenuManager::RenderPanorama(int slot)
 					 row.label = OptionLabel(edited.options[i]);
 					 row.sub = OptionSub(edited.options[i]);
 					 row.selected = edited.kind != MenuChip::Kind::Action && i == edited.selected;
-					 row.tone = i < static_cast<int>(edited.tones.size()) ? ToneIndex(edited.tones[i]) : 0;
+					 row.tone = i < static_cast<int>(edited.tones.size()) ? edited.tones[i] : MenuTone::Default;
 					 row.image = i < static_cast<int>(edited.images.size()) ? edited.images[i] : std::string();
 					 return row;
 				 });
@@ -1011,8 +926,11 @@ void MenuManager::RenderPanorama(int slot)
 	pm.panoramaNav.clear();
 	// The columns are the whole menu's: a section without cells shows no headings over its rows.
 	// By section, not page, so a page of rows without cells in a sorted list keeps the headings and their sort arrows.
-	const bool cells = std::any_of(def->items.begin(), def->items.end(),
-								   [&current](const MenuItem &item) { return item.sectionIndex == current.section && !item.cells.empty(); });
+	bool cells = false;
+	for (size_t i = 0; i < def->items.size() && !cells; i++)
+	{
+		cells = def->itemSections[i] == current.section && !def->items[i].cells.empty();
+	}
 	if (view.layout == panorama_hud::Layout::List && cells)
 	{
 		for (const MenuColumn &column : def->columns)
@@ -1041,7 +959,12 @@ void MenuManager::RenderPanorama(int slot)
 	}
 	// Tabs: the plugin's own, else one per section or page. The ones the row has no room for go behind "+N".
 	const std::vector<TabEntry> tabs = Tabs(slot, *def, pages, pm.page);
-	const std::vector<int> fits = FitTabs(view.layout, tabs, view.chips, !view.page.empty());
+	std::vector<panorama_hud::View::Nav> navs;
+	for (const TabEntry &tab : tabs)
+	{
+		navs.push_back({tab.label, tab.selected, tab.marked, tab.pinned});
+	}
+	const std::vector<int> fits = panorama_hud::FitTabs(view.layout, navs, view.chips, !view.page.empty());
 	const int hidden = static_cast<int>(tabs.size() - fits.size());
 	// "+N" follows the last tab that isn't pinned, so it sits before one that adds a tab.
 	int moreAfter = -1;
@@ -1061,8 +984,7 @@ void MenuManager::RenderPanorama(int slot)
 	}
 	for (int k = 0; k < static_cast<int>(fits.size()); k++)
 	{
-		const TabEntry &tab = tabs[fits[k]];
-		view.nav.push_back({tab.label, tab.selected, tab.marked});
+		view.nav.push_back(navs[fits[k]]);
 		pm.panoramaNav.push_back(fits[k]);
 		if (hidden > 0 && k == moreAfter)
 		{
@@ -1115,39 +1037,10 @@ void MenuManager::RedrawPanorama(int slot)
 
 std::string MenuManager::ToneColor(MenuTone tone, const std::string &base) const
 {
-	switch (tone)
+	if (tone == MenuTone::Muted)
 	{
-		case MenuTone::Muted:
-			return m_disabledClass;
-		case MenuTone::Accent:
-			return panorama_hud::PaletteClass("#E060C0");
-		case MenuTone::Ok:
-			return panorama_hud::PaletteClass("#4CAF50");
-		case MenuTone::Warn:
-			return panorama_hud::PaletteClass("#FFD700");
-		case MenuTone::Bad:
-			return panorama_hud::PaletteClass("#FF5050");
-		case MenuTone::Tier1:
-			return panorama_hud::PaletteClass("#66CC66");
-		case MenuTone::Tier2:
-			return panorama_hud::PaletteClass("#4CAF50");
-		case MenuTone::Tier3:
-			return panorama_hud::PaletteClass("#9EB825");
-		case MenuTone::Tier4:
-			return panorama_hud::PaletteClass("#FFFF00");
-		case MenuTone::Tier5:
-			return panorama_hud::PaletteClass("#FFD700");
-		case MenuTone::Tier6:
-			return panorama_hud::PaletteClass("#FF5050");
-		case MenuTone::Tier7:
-			return panorama_hud::PaletteClass("#CC3030");
-		case MenuTone::Tier8:
-			return panorama_hud::PaletteClass("#C03030");
-		case MenuTone::Tier9:
-			return panorama_hud::PaletteClass("#E060C0");
-		case MenuTone::Tier10:
-			return panorama_hud::PaletteClass("#FF6699");
-		default:
-			return base;
+		return m_disabledClass;
 	}
+	const char *color = panorama_hud::ToneColorClass(tone);
+	return color ? color : base;
 }

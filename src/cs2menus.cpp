@@ -39,13 +39,6 @@ ICvar *g_pICvar = nullptr;
 IGameEventSystem *g_pGameEventSystem = nullptr;
 static mmu::InterfaceBridge<IMultiAddonManager> s_multiAddonManager(MULTIADDONMANAGER_INTERFACE);
 
-// A phrase in the caller's language, the default language for the console.
-// Its {color} tags become chat colors here, the tables are loaded with them left literal for the menu labels.
-static std::string MENU_Translate(int slot, const char *phrase)
-{
-	return mmu::ResolveColorTags(mmu::cvarquery::Translate(g_MenuTranslations, slot, phrase));
-}
-
 CGameEntitySystem *g_pEntitySystem = nullptr;
 
 static mmu::AdminAccess s_admin("cs2menus");
@@ -210,7 +203,7 @@ static void ApplyHexColor(const char *key, const std::string &value, std::string
 	MMU_LOG_WARN("%s \"%s\" is not a #RRGGBB or #RRGGBBAA color, using %s.\n", key, value.c_str(), target.c_str());
 }
 
-// Keep in step with workshop/panorama/styles/custom_game/cs2menus/fonts.css.
+// Checked against fonts.css by workshop/tools/check_fonts.py.
 static bool IsPanoramaFont(const std::string &name)
 {
 	static const char *const kPanoramaFonts[] = {
@@ -239,16 +232,16 @@ static void MountPanoramaAddon()
 	{
 		return;
 	}
-	// So addon reconnects stay rare.
+	// So addon reconnects stay rare. Left alone when the operator turned caching on.
 	ConVarRefAbstract cacheClients("mm_cache_clients_with_addons");
-	ConVarRefAbstract cacheDuration("mm_cache_clients_duration");
-	if (cacheClients.IsValidRef())
+	if (cacheClients.IsValidRef() && !cacheClients.GetBool())
 	{
 		cacheClients.SetBool(true);
-	}
-	if (cacheDuration.IsValidRef())
-	{
-		cacheDuration.SetFloat(30.0f);
+		ConVarRefAbstract cacheDuration("mm_cache_clients_duration");
+		if (cacheDuration.IsValidRef())
+		{
+			cacheDuration.SetFloat(30.0f);
+		}
 	}
 	MMU_LOG_INFO("Mounting panorama addon %s through MultiAddonManager.\n", p.workshopId.c_str());
 }
@@ -288,7 +281,6 @@ static void LoadAndApplyConfig()
 	g_MenuTranslations.SetResolveColorTags(false);
 	g_MenuTranslations.Load(g_SMAPI->GetBaseDir(), "cs2menus");
 	g_MenuTranslations.SetDefaultLanguage(g_MenuConfig.general.defaultLanguage);
-	g_MenuManager.SetLanguageResolver([](int slot) { return mmu::cvarquery::SlotLanguage(g_MenuTranslations, slot); });
 }
 
 // Tells the player when they lack access.
@@ -298,7 +290,7 @@ static bool RequireAccess(int slot, const char *commandName, uint32_t defaultFla
 	{
 		return true;
 	}
-	MENU_PrintToChat(slot, MENU_Translate(slot, "You don't have permission to use this command."));
+	MENU_PrintToChat(slot, MENU_ChatPhrase(slot, "You don't have permission to use this command."));
 	return false;
 }
 
@@ -431,6 +423,10 @@ bool CS2MenusPlugin::Load(PluginId id, ISmmAPI *ismm, char *error, size_t maxlen
 
 	LoadAndApplyConfig();
 	s_skipStartupReload = !late;
+	if (late && panorama_hud::Ready() && !panorama_hud::Available())
+	{
+		MMU_LOG_WARN("Panorama addon not mounted on this map, menus are refused. MultiAddonManager mounts it from the next map.\n");
+	}
 
 	MMU_LOG_INFO("Plugin loaded.\n");
 	return true;
@@ -503,15 +499,10 @@ bool CS2MenusPlugin::Unload(char *error, size_t maxlen)
 
 KHook::Return<void> CS2MenusPlugin::Hook_GameFrame(IServerGameDLL *, bool /*simulating*/, bool /*bFirstTick*/, bool /*bLastTick*/)
 {
+	const float curtime = MenuNow();
+
 	CGlobalVars *globals = mmu::GetGameGlobals();
-	if (!globals)
-	{
-		return {KHook::Action::Ignore};
-	}
-
-	float curtime = MenuNow();
-
-	if (g_pEntitySystem)
+	if (globals && g_pEntitySystem)
 	{
 		int maxClients = globals->maxClients;
 		for (int slot = 0; slot < maxClients && slot < MAXPLAYERS; slot++)
@@ -544,11 +535,8 @@ KHook::Return<void> CS2MenusPlugin::Hook_OnClientConnected(IServerGameClients *,
 {
 	int s = slot.Get();
 	mmu::cvarquery::OnClientConnected(s, bFakePlayer);
-	if (mmu::ValidSlot(s))
-	{
-		// A display queued for this slot after its last player left would otherwise take this player's input.
-		g_MenuManager.OnPlayerDisconnect(s);
-	}
+	// A display queued for this slot after its last player left would otherwise take this player's input.
+	g_MenuManager.ResetSlot(s);
 	return {KHook::Action::Ignore};
 }
 
@@ -557,7 +545,7 @@ KHook::Return<void> CS2MenusPlugin::Hook_ClientDisconnect(IServerGameClients *, 
 {
 	int s = slot.Get();
 	mmu::cvarquery::OnClientDisconnect(s);
-	g_MenuManager.OnPlayerDisconnect(s);
+	g_MenuManager.ResetSlot(s);
 	panorama_hud::OnClientDisconnect(s);
 	return {KHook::Action::Ignore};
 }
@@ -566,7 +554,7 @@ KHook::Return<void> CS2MenusPlugin::Hook_ClientSvcUserMessage(IServerGameClients
 {
 	uint32_t layout = 0;
 	std::string buttonId;
-	if (type != panorama_hud::kClickMessageId || !panorama_hud::DecodeClick(buf, size, layout, buttonId))
+	if (type != panorama_hud::ClickMessageId() || !panorama_hud::DecodeClick(buf, size, layout, buttonId))
 	{
 		return {KHook::Action::Ignore};
 	}

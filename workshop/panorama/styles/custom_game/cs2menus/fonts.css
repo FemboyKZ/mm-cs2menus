@@ -1,4 +1,4 @@
-/* Faces for the Panorama "Font" setting in core.cfg. Keep in step with kPanoramaFonts in cs2menus.cpp. */
+/* Faces for the Panorama "Font" setting in core.cfg. tools/check_fonts.py checks the other lists against it. */
 
 .font-stratum2 {
 	font-family: Stratum2, "Arial Unicode MS";

@@ -1,6 +1,6 @@
 #include "manager_internal.h"
-#include "src/lang/translations.h"
-#include "src/utils/print.h"
+#include "lang/translations.h"
+#include "utils/print.h"
 
 #include <algorithm>
 #include <cctype>
@@ -73,7 +73,7 @@ const MenuManager::MenuDef *MenuManager::Find(MenuHandle menu) const
 	return it == m_menus.end() ? nullptr : &it->second;
 }
 
-MenuManager::MenuItem *MenuManager::FindItem(MenuHandle menu, int item)
+MenuItem *MenuManager::FindItem(MenuHandle menu, int item)
 {
 	MenuDef *def = Find(menu);
 	if (!def || item < 0 || item >= static_cast<int>(def->items.size()))
@@ -83,7 +83,7 @@ MenuManager::MenuItem *MenuManager::FindItem(MenuHandle menu, int item)
 	return &def->items[item];
 }
 
-const MenuManager::MenuItem *MenuManager::FindItem(MenuHandle menu, int item) const
+const MenuItem *MenuManager::FindItem(MenuHandle menu, int item) const
 {
 	const MenuDef *def = Find(menu);
 	if (!def || item < 0 || item >= static_cast<int>(def->items.size()))
@@ -96,37 +96,28 @@ const MenuManager::MenuItem *MenuManager::FindItem(MenuHandle menu, int item) co
 void MenuManager::Repage(MenuHandle menu, MenuDef &def, const std::function<void()> &change)
 {
 	// By id where the items have one, else by index.
-	struct Viewer
-	{
-		int slot;
-		int first; // the page's first item
-		std::string firstId;
-		std::string editedId; // the popup's item
-	};
-
 	auto idOf = [&def](int item) { return item >= 0 && item < static_cast<int>(def.items.size()) ? def.items[item].id : std::string(); };
-	std::vector<Viewer> viewers;
-	const std::vector<Page> pages = Pages(def);
-	for (int slot = 0; slot < MAXPLAYERS; slot++)
+	PlayerMenu &pm = m_players[def.slot];
+	const bool viewing = pm.active && pm.handle == menu;
+	int first = 0; // the page's first item
+	std::string firstId;
+	std::string editedId; // the popup's item
+	if (viewing)
 	{
-		const PlayerMenu &pm = m_players[slot];
-		if (pm.active && pm.handle == menu)
-		{
-			const int first = pages[std::max(0, std::min(pm.page, static_cast<int>(pages.size()) - 1))].first;
-			const bool item = pm.popup.kind == Popup::Kind::Value || pm.popup.kind == Popup::Kind::Details;
-			const int edited = item ? pm.popup.index : -1;
-			viewers.push_back({slot, first, idOf(first), idOf(edited)});
-		}
+		const std::vector<Page> pages = Pages(def);
+		first = pages[std::clamp(pm.page, 0, static_cast<int>(pages.size()) - 1)].first;
+		const bool item = pm.popup.kind == Popup::Kind::Value || pm.popup.kind == Popup::Kind::Details;
+		firstId = idOf(first);
+		editedId = idOf(item ? pm.popup.index : -1);
 	}
 	change();
-	for (const Viewer &viewer : viewers)
+	if (viewing)
 	{
-		PlayerMenu &pm = m_players[viewer.slot];
-		const int first = viewer.firstId.empty() ? -1 : IndexOf(def, viewer.firstId);
-		pm.page = PageOf(def, first >= 0 ? first : viewer.first);
-		if (!viewer.editedId.empty())
+		const int found = firstId.empty() ? -1 : IndexOf(def, firstId);
+		pm.page = PageOf(def, found >= 0 ? found : first);
+		if (!editedId.empty())
 		{
-			const int edited = IndexOf(def, viewer.editedId);
+			const int edited = IndexOf(def, editedId);
 			pm.popup.index = edited;
 			if (edited < 0)
 			{
@@ -185,7 +176,7 @@ void MenuManager::ChangeValue(int slot, int itemIndex, int value)
 		return;
 	}
 	item->value = value;
-	MenuItemChangeFn onChange = Find(handle)->onChange;
+	const auto onChange = Find(handle)->onChange;
 	// A copy: an Update from the callback frees the items.
 	const std::string id = item->id;
 	{
@@ -232,11 +223,6 @@ void MenuManager::StepValue(int slot, int itemIndex, int steps)
 			return;
 	}
 	ChangeValue(slot, itemIndex, value);
-}
-
-std::string MenuManager::Lang(int slot) const
-{
-	return m_langResolver ? m_langResolver(slot) : std::string();
 }
 
 bool MenuManager::ShowLocked(MenuHandle menu, int slot, MenuShow how, float duration)
@@ -302,7 +288,7 @@ bool MenuManager::DisplayLocked(MenuHandle menu, int slot, float duration)
 	}
 
 	// Such a pick never went through EndDisplay.
-	ClearDisplayState(slot);
+	EndedInput input = ClearDisplayState(slot);
 
 	PlayerMenu &pm = m_players[slot];
 	pm.active = true;
@@ -321,6 +307,7 @@ bool MenuManager::DisplayLocked(MenuHandle menu, int slot, float duration)
 	pm.editPage = 0;
 
 	Render(slot);
+	TellInputEnded(slot, std::move(input));
 	return true;
 }
 
@@ -403,7 +390,7 @@ void MenuManager::CancelMenu(int slot)
 	EndDisplay(slot, MenuEndReason::Cancelled);
 }
 
-bool MenuManager::BeginMenuInput(int slot, const char *prompt, const char *hint, MenuInputCancelFn onCancel, int owner)
+bool MenuManager::BeginMenuInput(int slot, const char *prompt, const char *hint, MenuInputCancelFn onCancel, PluginId owner)
 {
 	ScopedLock lock(m_mutex);
 	if (!mmu::ValidSlot(slot) || !OnMainThread())
@@ -416,6 +403,7 @@ bool MenuManager::BeginMenuInput(int slot, const char *prompt, const char *hint,
 	{
 		return false;
 	}
+	EndedInput previous = TakeInput(slot);
 	pm.popup = {};
 	pm.inputMenu = pm.handle;
 	pm.inputPrompt = StripCodes(prompt ? prompt : "");
@@ -423,6 +411,7 @@ bool MenuManager::BeginMenuInput(int slot, const char *prompt, const char *hint,
 	pm.onInputCancel = std::move(onCancel);
 	pm.inputOwner = owner;
 	RenderPanorama(slot);
+	TellInputEnded(slot, std::move(previous));
 	return true;
 }
 
@@ -467,7 +456,7 @@ bool MenuManager::ShowMenuMessage(int slot, const char *text, MenuTone tone, flo
 	return true;
 }
 
-bool MenuManager::ShowNotice(int slot, const char *title, const char *text, const char *hint, float seconds, MenuNoticeFn onMouse1, int owner)
+bool MenuManager::ShowNotice(int slot, const char *title, const char *text, const char *hint, float seconds, MenuNoticeFn onMouse1, PluginId owner)
 {
 	ScopedLock lock(m_mutex);
 	if (!mmu::ValidSlot(slot) || !OnMainThread())
@@ -480,8 +469,9 @@ bool MenuManager::ShowNotice(int slot, const char *title, const char *text, cons
 			  StripCodes(text ? text : ""),
 			  StripCodes(hint ? hint : ""),
 			  seconds > 0.0f ? m_curtime + seconds : 0.0f,
-			  std::move(onMouse1)};
-	notice.owner = owner;
+			  std::move(onMouse1),
+			  -1,
+			  owner};
 	if (!RenderNotice(slot))
 	{
 		notice = {};
@@ -490,7 +480,7 @@ bool MenuManager::ShowNotice(int slot, const char *title, const char *text, cons
 	return true;
 }
 
-void MenuManager::HideNotice(int slot, int owner)
+void MenuManager::HideNotice(int slot, PluginId owner)
 {
 	ScopedLock lock(m_mutex);
 	if (!mmu::ValidSlot(slot) || !m_notices[slot].shown || (owner != kAnyOwner && m_notices[slot].owner != owner))
@@ -507,7 +497,7 @@ void MenuManager::HideNotice(int slot, int owner)
 }
 
 bool MenuManager::ShowMenuConfirm(int slot, const char *title, const char *body, const char *cancel, const char *confirm, bool danger,
-								  MenuConfirmFn onDone, int owner)
+								  MenuConfirmFn onDone, PluginId owner)
 {
 	ScopedLock lock(m_mutex);
 	if (!mmu::ValidSlot(slot) || !OnMainThread())
@@ -529,8 +519,8 @@ bool MenuManager::ShowMenuConfirm(int slot, const char *title, const char *body,
 				 StripCodes(cancel ? cancel : ""),
 				 StripCodes(confirm ? confirm : ""),
 				 danger,
-				 std::move(onDone)};
-	pm.dialog.owner = owner;
+				 std::move(onDone),
+				 owner};
 	if (previous)
 	{
 		DepthGuard guard(m_callbackDepth);
@@ -555,7 +545,7 @@ bool MenuManager::AddMenuHint(int slot, const char *keys, const char *text)
 	{
 		return false;
 	}
-	pm.hint.emplace_back(keys ? keys : "", text ? text : "");
+	pm.hint.emplace_back(StripCodes(keys ? keys : ""), StripCodes(text ? text : ""));
 	pm.hintHidden = false;
 	RedrawPanorama(slot);
 	return true;
@@ -613,7 +603,7 @@ bool MenuManager::AddMenuHelp(int slot, const char *keys, const char *text)
 	{
 		return false;
 	}
-	pm.help.emplace_back(keys ? keys : "", text ? text : "");
+	pm.help.emplace_back(StripCodes(keys ? keys : ""), StripCodes(text ? text : ""));
 	RedrawPanorama(slot);
 	return true;
 }
@@ -710,19 +700,16 @@ MenuHandle MenuManager::GetActiveMenu(int slot) const
 
 bool MenuManager::FreeMenu(MenuHandle menu)
 {
-	for (int slot = 0; slot < MAXPLAYERS; slot++)
+	const MenuDef *def = Find(menu);
+	if (def && (m_players[def->slot].selecting.handle == menu || InHistory(def->slot, menu)))
 	{
-		const PlayerMenu &pm = m_players[slot];
-		if ((pm.active && pm.handle == menu) || pm.selecting.handle == menu || InHistory(slot, menu))
-		{
-			return false;
-		}
+		return false;
 	}
 	m_menus.erase(menu);
 	return true;
 }
 
-void MenuManager::ClearDisplayState(int slot)
+MenuManager::EndedInput MenuManager::ClearDisplayState(int slot)
 {
 	PlayerMenu &pm = m_players[slot];
 	// An open dialog goes with it, unanswered, and so do the typing and the message line.
@@ -732,10 +719,9 @@ void MenuManager::ClearDisplayState(int slot)
 	pm.help.clear();
 	pm.helpOpen = false;
 	pm.mirrored = false;
-	pm.inputMenu = kInvalidMenuHandle;
-	pm.onInputCancel = nullptr;
 	pm.message.clear();
 	pm.messageUntil = 0.0f;
+	return TakeInput(slot);
 }
 
 void MenuManager::EndDisplay(int slot, MenuEndReason reason)
@@ -745,7 +731,7 @@ void MenuManager::EndDisplay(int slot, MenuEndReason reason)
 	{
 		return;
 	}
-	ClearDisplayState(slot);
+	EndedInput input = ClearDisplayState(slot);
 
 	MenuHandle handle = pm.handle;
 	pm.active = false;
@@ -757,6 +743,7 @@ void MenuManager::EndDisplay(int slot, MenuEndReason reason)
 	menus.push_back(handle);
 
 	EndMenus(slot, menus, kInvalidMenuHandle, reason);
+	TellInputEnded(slot, std::move(input));
 }
 
 void MenuManager::EndMenus(int slot, std::vector<MenuHandle> menus, MenuHandle current, MenuEndReason reason)
@@ -776,7 +763,7 @@ void MenuManager::EndMenus(int slot, std::vector<MenuHandle> menus, MenuHandle c
 		{
 			def->ended = true;
 			m_dead.push_back(menu);
-			MenuEndFn onEnd = def->onEnd;
+			const auto onEnd = def->onEnd;
 			DepthGuard guard(m_callbackDepth);
 			if (onEnd && guard.enter())
 			{
@@ -814,10 +801,10 @@ void MenuManager::Select(int slot, int itemIndex)
 	}
 
 	MenuHandle handle = pm.handle;
-	MenuItemSelectFn onSelect = def->onSelect;
+	const auto onSelect = def->onSelect;
 	const std::string id = def->items[itemIndex].id;
 	// The input field's click starts typing, it never closes the menu.
-	bool closeOnSelect = def->closeOnSelect && def->items[itemIndex].kind != MenuItemKind::Input;
+	bool closeOnSelect = !def->keepOpen && def->items[itemIndex].kind != MenuItemKind::Input;
 
 	if (closeOnSelect)
 	{
@@ -838,10 +825,11 @@ void MenuManager::Select(int slot, int itemIndex)
 		if (!pm.active)
 		{
 			// The pick ended the display, and the history ends with it.
-			ClearDisplayState(slot);
+			EndedInput input = ClearDisplayState(slot);
 			std::vector<MenuHandle> menus = TakeHistory(slot);
 			menus.push_back(handle);
 			EndMenus(slot, menus, kInvalidMenuHandle, MenuEndReason::Selected);
+			TellInputEnded(slot, std::move(input));
 		}
 		else
 		{
@@ -878,17 +866,14 @@ void MenuManager::SwitchMenu(int slot, MenuHandle handle, const HistoryEntry *re
 
 	pm.handle = handle;
 	// Typing belongs to the menu it was asked over.
-	if (pm.inputMenu != kInvalidMenuHandle && pm.inputMenu != handle)
-	{
-		pm.inputMenu = kInvalidMenuHandle;
-		pm.onInputCancel = nullptr;
-	}
+	EndedInput input = pm.inputMenu != handle ? TakeInput(slot) : EndedInput {};
 	pm.page = restore ? restore->page : PageOf(*newDef, std::max(newDef->startItem, 0));
 	pm.popup = {};
 	pm.editPage = 0;
 	// expireTime is kept so the whole submenu stack shares one timeout.
 
 	Render(slot);
+	TellInputEnded(slot, std::move(input));
 }
 
 std::vector<MenuHandle> MenuManager::TakeHistory(int slot)
@@ -1081,7 +1066,7 @@ void MenuManager::Tick(float curtime)
 		{
 			panorama_hud::Hide(i);
 		}
-		else if (!panorama_hud::IsShown(i))
+		else if (!panorama_hud::IsShown(i) && panorama_hud::HasWorld())
 		{
 			Render(i); // the window went away, e.g. with the map
 		}
@@ -1109,7 +1094,7 @@ void MenuManager::Tick(float curtime)
 	}
 }
 
-void MenuManager::OnPlayerDisconnect(int slot)
+void MenuManager::ResetSlot(int slot)
 {
 	ScopedLock lock(m_mutex);
 	if (!mmu::ValidSlot(slot))
@@ -1183,7 +1168,7 @@ void MenuManager::Shutdown()
 	}
 }
 
-int MenuManager::DropOwnedBy(int owner)
+int MenuManager::DropOwnedBy(PluginId owner)
 {
 	ScopedLock lock(m_mutex);
 	// Gone before anything else, so nothing below can reach one of their callbacks.
@@ -1261,42 +1246,34 @@ void MenuManager::WarnNoAddon(int slot)
 		return;
 	}
 	m_addonWarned[slot] = m_curtime;
-	const std::string lang = Lang(slot);
 	if (m_settings.addonUrl.empty())
 	{
-		MENU_PrintToChat(slot, mmu::ResolveColorTags(
-								   g_MenuTranslations.Translate(lang, "Menus need the cs2menus workshop addon, which this server doesn't have.")));
+		MENU_PrintToChat(slot, MENU_ChatPhrase(slot, "Menus need the cs2menus workshop addon, which this server doesn't have."));
 		return;
 	}
-	const std::string phrase =
-		mmu::ResolveColorTags(g_MenuTranslations.Translate(lang, "Menus need the cs2menus workshop addon, which this server doesn't have: {url}"));
+	const std::string phrase = MENU_ChatPhrase(slot, "Menus need the cs2menus workshop addon, which this server doesn't have: {url}");
 	MENU_PrintToChat(slot, FillTemplate(phrase, {{"url", m_settings.addonUrl}}));
 }
 
-void MenuManager::SetLanguageResolver(std::function<std::string(int)> resolver)
-{
-	ScopedLock lock(m_mutex);
-	m_langResolver = std::move(resolver);
-}
-
-MenuHandle MenuManager::NewMenu(int owner, const MenuSpec &spec)
+MenuHandle MenuManager::NewMenu(PluginId owner, int slot, const MenuSpec &spec)
 {
 	MenuDef def;
 	def.owner = owner;
+	def.slot = slot;
 	Fill(def, spec);
 	const MenuHandle menu = m_nextHandle++;
 	m_menus.emplace(menu, std::move(def));
 	return menu;
 }
 
-MenuHandle MenuManager::Show(int owner, int slot, const MenuSpec &spec, MenuShow how, float curtime)
+MenuHandle MenuManager::Show(PluginId owner, int slot, const MenuSpec &spec, MenuShow how, float curtime)
 {
 	ScopedLock lock(m_mutex);
 	if (!mmu::ValidSlot(slot))
 	{
 		return kInvalidMenuHandle;
 	}
-	const MenuHandle menu = NewMenu(owner, spec);
+	const MenuHandle menu = NewMenu(owner, slot, spec);
 	const float duration = spec.duration;
 	// Render + possible Cancelled callback are main-thread only.
 	// Off-thread defers to GameFrame.
@@ -1375,141 +1352,131 @@ std::string MenuManager::Plain(const MenuDef &def, const std::string &text, bool
 
 void MenuManager::Fill(MenuDef &def, const MenuSpec &spec)
 {
-	def.title = Plain(def, spec.title);
-	def.layout = spec.layout;
-	def.tileSize = spec.tiles >= MenuTileSize::Small && spec.tiles <= MenuTileSize::Cards ? spec.tiles : MenuTileSize::Small;
+	static_cast<MenuSpec &>(def) = spec;
+	def.title = Plain(def, def.title);
+	def.tiles = def.tiles >= MenuTileSize::Small && def.tiles <= MenuTileSize::Cards ? def.tiles : MenuTileSize::Small;
 
-	def.items.clear();
 	def.sections.clear();
+	def.itemSections.clear();
 	def.startItem = -1;
-	bool started = false;
 	std::string section;
-	for (size_t i = 0; i < spec.items.size(); i++)
+	for (size_t i = 0; i < def.items.size(); i++)
 	{
-		const ::MenuItem &in = spec.items[i];
-		if (!in.section.empty() && (def.sections.empty() || in.section != section))
+		::MenuItem &item = def.items[i];
+		if (!item.section.empty() && (def.sections.empty() || item.section != section))
 		{
-			def.sections.push_back(Plain(def, in.section));
+			def.sections.push_back(Plain(def, item.section));
 		}
-		section = in.section;
+		section = item.section;
+		def.itemSections.push_back(item.section.empty() ? -1 : static_cast<int>(def.sections.size()) - 1);
 
-		MenuItem item;
-		static_cast<::MenuItem &>(item) = in;
-		item.kind = in.kind >= MenuItemKind::Button && in.kind <= MenuItemKind::Choice ? in.kind : MenuItemKind::Button;
-		item.text = Plain(def, in.text);
-		item.sub = Plain(def, in.sub);
-		item.sectionIndex = in.section.empty() ? -1 : static_cast<int>(def.sections.size()) - 1;
+		item.kind = item.kind >= MenuItemKind::Button && item.kind <= MenuItemKind::Choice ? item.kind : MenuItemKind::Button;
+		item.text = Plain(def, item.text);
+		item.sub = Plain(def, item.sub);
 		if (item.kind == MenuItemKind::Stepper)
 		{
-			item.min = std::min(in.min, in.max);
-			item.max = std::max(in.min, in.max);
-			item.step = std::max(in.step, 1);
+			const int low = std::min(item.min, item.max);
+			item.max = std::max(item.min, item.max);
+			item.min = low;
+			item.step = std::max(item.step, 1);
 		}
-		item.options.clear();
-		for (size_t k = 0; item.kind == MenuItemKind::Choice && k < in.options.size(); k++)
+		if (item.kind == MenuItemKind::Choice)
 		{
-			item.options.push_back(Plain(def, in.options[k], true));
+			for (std::string &option : item.options)
+			{
+				option = Plain(def, option, true);
+			}
 		}
-		item.value = ClampValue(item, in.value);
-		item.span = std::clamp(in.span, 1, 3);
-		item.image = ImageToken(in.image);
-		item.tint = ClassToken(in.tint.c_str());
-		item.rarity = ClassToken(in.rarity.c_str());
-		item.tag = Plain(def, in.tag);
-		item.tagStyle = ClassToken(in.tagStyle.c_str());
-		item.corner = in.corner >= MenuCorner::None && in.corner <= MenuCorner::Copy ? in.corner : MenuCorner::None;
-		item.cells.clear();
-		for (size_t k = 0; k < in.cells.size() && k < static_cast<size_t>(panorama_hud::kRowCells); k++)
+		else
 		{
-			item.cells.push_back({Plain(def, in.cells[k].text), in.cells[k].tone});
+			item.options.clear();
 		}
-		item.details.clear();
-		for (const std::string &line : in.details)
+		item.value = ClampValue(item, item.value);
+		item.span = std::clamp(item.span, 1, 3);
+		item.image = ImageToken(item.image);
+		item.tint = ClassToken(item.tint.c_str());
+		item.rarity = ClassToken(item.rarity.c_str());
+		item.tag = Plain(def, item.tag);
+		item.tagStyle = ClassToken(item.tagStyle.c_str());
+		item.corner = item.corner >= MenuCorner::None && item.corner <= MenuCorner::Copy ? item.corner : MenuCorner::None;
+		if (item.cells.size() > static_cast<size_t>(panorama_hud::kRowCells))
 		{
-			item.details.push_back(Plain(def, line, true));
+			item.cells.resize(panorama_hud::kRowCells);
 		}
-		if (in.selected && !started)
+		for (MenuCell &cell : item.cells)
+		{
+			cell.text = Plain(def, cell.text);
+		}
+		for (std::string &line : item.details)
+		{
+			line = Plain(def, line, true);
+		}
+		if (item.selected && def.startItem < 0)
 		{
 			def.startItem = static_cast<int>(i);
-			started = true;
 		}
-		def.items.push_back(std::move(item));
 	}
 
-	def.tabs.clear();
-	for (const MenuTab &in : spec.tabs)
+	for (MenuTab &tab : def.tabs)
 	{
-		def.tabs.push_back({Plain(def, in.label), in.selected, in.marked, in.pinned});
+		tab.label = Plain(def, tab.label);
 	}
-	def.chips.clear();
-	for (size_t i = 0; i < spec.chips.size() && i < static_cast<size_t>(panorama_hud::kChipSlots); i++)
+	if (def.chips.size() > static_cast<size_t>(panorama_hud::kChipSlots))
 	{
-		const MenuChip &in = spec.chips[i];
-		MenuChip chip = in;
-		chip.kind = in.kind >= MenuChip::Kind::Filter && in.kind <= MenuChip::Kind::Note ? in.kind : MenuChip::Kind::Filter;
-		chip.label = Plain(def, in.label);
-		chip.value = Plain(def, in.value);
-		chip.options.clear();
-		for (const std::string &option : in.options)
+		def.chips.resize(panorama_hud::kChipSlots);
+	}
+	for (MenuChip &chip : def.chips)
+	{
+		chip.kind = chip.kind >= MenuChip::Kind::Filter && chip.kind <= MenuChip::Kind::Note ? chip.kind : MenuChip::Kind::Filter;
+		chip.label = Plain(def, chip.label);
+		chip.value = Plain(def, chip.value);
+		for (std::string &option : chip.options)
 		{
-			chip.options.push_back(Plain(def, option, true));
+			option = Plain(def, option, true);
 		}
-		chip.images.clear();
-		for (const std::string &image : in.images)
+		for (std::string &image : chip.images)
 		{
-			chip.images.push_back(ImageToken(image));
+			image = ImageToken(image);
 		}
 		// On or off for an action and a filter without options, else one of the options or none.
 		const int options = static_cast<int>(chip.options.size());
 		const bool action = chip.kind == MenuChip::Kind::Action;
-		chip.selected = action || options == 0 ? (in.selected > 0 ? 1 : 0) : (in.selected >= 0 && in.selected < options ? in.selected : -1);
-		def.chips.push_back(std::move(chip));
+		chip.selected = action || options == 0 ? (chip.selected > 0 ? 1 : 0) : (chip.selected >= 0 && chip.selected < options ? chip.selected : -1);
 	}
-	def.columns.clear();
-	for (size_t i = 0; i < spec.columns.size() && i < static_cast<size_t>(panorama_hud::kRowHeads); i++)
+	if (def.columns.size() > static_cast<size_t>(panorama_hud::kRowHeads))
 	{
-		const MenuColumn &in = spec.columns[i];
-		def.columns.push_back({Plain(def, in.label), std::clamp(in.cells, 0, panorama_hud::kRowCells), in.sort});
+		def.columns.resize(panorama_hud::kRowHeads);
+	}
+	for (MenuColumn &column : def.columns)
+	{
+		column.label = Plain(def, column.label);
+		column.cells = std::clamp(column.cells, 0, panorama_hud::kRowCells);
 	}
 
-	def.image = ImageToken(spec.image);
+	def.image = ImageToken(def.image);
 	::MenuInfo &info = def.info;
-	info = ::MenuInfo {};
-	info.title = Plain(def, spec.info.title);
-	info.subtitle = Plain(def, spec.info.subtitle);
-	info.subtitleRarity = ClassToken(spec.info.subtitleRarity.c_str());
-	info.meter = spec.info.meter;
-	info.rangeMin = std::min(spec.info.rangeMin, spec.info.rangeMax);
-	info.rangeMax = std::max(spec.info.rangeMin, spec.info.rangeMax);
-	info.bands = spec.info.bands;
-	info.meterLabel = Plain(def, spec.info.meterLabel);
-	info.meterValue = Plain(def, spec.info.meterValue);
-	for (size_t i = 0; i < spec.info.rows.size() && i < static_cast<size_t>(panorama_hud::kInfoRows); i++)
+	info.title = Plain(def, info.title);
+	info.subtitle = Plain(def, info.subtitle);
+	info.subtitleRarity = ClassToken(info.subtitleRarity.c_str());
+	const float rangeMin = std::min(info.rangeMin, info.rangeMax);
+	info.rangeMax = std::max(info.rangeMin, info.rangeMax);
+	info.rangeMin = rangeMin;
+	info.meterLabel = Plain(def, info.meterLabel);
+	info.meterValue = Plain(def, info.meterValue);
+	if (info.rows.size() > static_cast<size_t>(panorama_hud::kInfoRows))
 	{
-		info.rows.emplace_back(Plain(def, spec.info.rows[i].first), Plain(def, spec.info.rows[i].second));
+		info.rows.resize(panorama_hud::kInfoRows);
+	}
+	for (auto &[label, value] : info.rows)
+	{
+		label = Plain(def, label);
+		value = Plain(def, value);
 	}
 
-	def.pinned = IndexOf(def, spec.pinned);
-	def.secondary = IndexOf(def, spec.secondary);
+	def.pinnedItem = IndexOf(def, def.pinned);
+	def.secondaryItem = IndexOf(def, def.secondary);
 
-	def.emptyTitle = Plain(def, spec.emptyTitle);
-	def.emptyText = Plain(def, spec.emptyText);
-	def.emptyLoading = spec.emptyLoading;
-	def.scope = Plain(def, spec.scope);
-	def.scopeTeams = spec.scopeTeams;
-	def.edited = spec.edited;
-	def.closeOnSelect = !spec.keepOpen;
-	def.exitButton = spec.closeButton;
-	def.indexDelimiter = spec.indexDelimiter;
-
-	def.onSelect = spec.onSelect;
-	def.onChange = spec.onChange;
-	def.onCorner = spec.onCorner;
-	def.onChip = spec.onChip;
-	def.onTab = spec.onTab;
-	def.onColumn = spec.onColumn;
-	def.onScope = spec.onScope;
-	def.onRefresh = spec.onRefresh;
-	def.onInputClear = spec.onInputClear;
-	def.onEnd = spec.onEnd;
+	def.emptyTitle = Plain(def, def.emptyTitle);
+	def.emptyText = Plain(def, def.emptyText);
+	def.scope = Plain(def, def.scope);
 }

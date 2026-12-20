@@ -1,6 +1,6 @@
 #include "panorama_hud.h"
-#include "src/common.h"
-#include "src/entity/ccscustomhudlayout.h"
+#include "common.h"
+#include "entity/ccscustomhudlayout.h"
 #include "sdk/gamedata.h"
 #include "utils/log.h"
 #include "sdk/sigscan.h"
@@ -11,6 +11,7 @@
 #include <entity2/entitykeyvalues.h>
 #include <gameentitysystem.h>
 #include <filesystem/ifilesystem.h>
+#include <networksystem/inetworkmessages.h>
 
 #include <climits>
 #include <cstdio>
@@ -47,6 +48,7 @@ namespace
 
 	using RemoveEntity_t = void (*)(CEntityInstance *entity);
 
+	// Optional: without it windows stay until the map changes.
 	RemoveEntity_t s_removeEntity = nullptr;
 
 	// CCSCustomHudLayout's networked state, written directly the way cs2kz-metamod does, so no game functions to sigscan.
@@ -122,6 +124,8 @@ namespace
 		std::unordered_map<std::string, int> interned;
 		std::unordered_map<uint32_t, int> classEntries;
 		std::unordered_map<uint32_t, int> variableEntries;
+		// Warned of a full name list.
+		bool full = false;
 	};
 
 	// The game refuses to intern past this many names per list, and warns.
@@ -166,8 +170,12 @@ namespace
 		}
 		if (count >= kMaxInterned)
 		{
-			MMU_LOG_WARN("Panorama menu: can't add '%s', the layout already has %d names.\n", text, count);
-			return -1;
+			if (!window.full)
+			{
+				MMU_LOG_WARN("Panorama menu: can't add '%s', the layout already has %d names.\n", text, count);
+				window.full = true;
+			}
+			return window.interned[key] = -1;
 		}
 		CUtlString *added = strings.Append();
 		if (!added)
@@ -263,12 +271,6 @@ namespace
 	// Clicks decoded from any layout, so the diagnostic can tell a dead click hook from an unclicked menu.
 	int s_clicksSeen = 0;
 
-	// RemoveEntity is optional: without it windows stay until the map changes.
-	bool Resolved()
-	{
-		return s_hud.Ready();
-	}
-
 	// The layout rejects markup, so colors are classes. Keep in step with the cm-col rules in menu.css.
 	// The first 16 are the old chat colors, the tones and tiers pick from them.
 	struct PaletteColor
@@ -308,6 +310,36 @@ namespace
 			}
 		}
 		return best->className;
+	}
+
+	// What a tab row holds, in pixels as the layouts' styles lay it out.
+	// The server can't measure text, so a tab's width is guessed from its characters, on the wide side:
+	// one that would have fit going behind "+N" beats one cut off.
+	constexpr int kTabCell = 10;     // a 15px uppercase character
+	constexpr int kTabPadding = 30;  // a tab's padding and margin
+	constexpr int kTabDot = 13;      // a marked tab's dot
+	constexpr int kTabMore = 76;     // "+N" with its caret
+	constexpr int kTabPager = 130;   // the page arrows at the row's end
+	constexpr int kChipCell = 8;     // a 13px bold character
+	constexpr int kChipPadding = 32; // a chip's padding, border and margin
+	constexpr int kChipCaret = 16;
+	constexpr int kTabRow = 860; // the 908 wide box's inner width
+
+	// From the game's message list, the fallback while the list lacks it.
+	int s_clickMessageId = -1;
+	bool s_clickMessageWarned = false;
+	constexpr int kClickMessageFallback = 390;
+
+	bool ResolveClickMessage()
+	{
+		if (s_clickMessageId < 0 && g_pNetworkMessages)
+		{
+			if (const NetMessageInfo_t *info = g_pNetworkMessages->FindNetworkMessagePartial("CCSUsrMsg_CustomHudClicked"))
+			{
+				s_clickMessageId = info->m_MessageId;
+			}
+		}
+		return s_clickMessageId >= 0;
 	}
 
 	const char *ControlClass(MenuItemKind control)
@@ -516,11 +548,9 @@ namespace
 		}
 	};
 
-	// 0 plain, 1 ok, 2 warn, 3 bad.
-	const char *ToneClass(int tone)
+	const char *ToneClass(MenuTone tone)
 	{
-		static const char *const kTones[] = {"", "tone-ok", "tone-warn", "tone-bad"};
-		return tone > 0 && tone < 4 ? kTones[tone] : "";
+		return tone == MenuTone::Ok ? "tone-ok" : tone == MenuTone::Warn ? "tone-warn" : tone == MenuTone::Bad ? "tone-bad" : "";
 	}
 
 	// Key caps and what they do: a part of the hint pill, a row of the key list. The ids take the row, and the key in it.
@@ -1188,9 +1218,112 @@ int panorama_hud::NavSlots(Layout layout)
 	return kLayouts[static_cast<int>(layout)].nav;
 }
 
+std::vector<int> panorama_hud::FitTabs(Layout layout, const std::vector<View::Nav> &tabs, const std::vector<View::Chip> &chips, bool paged)
+{
+	const int count = static_cast<int>(tabs.size());
+	const int slots = NavSlots(layout);
+	// The studio's row wraps, only the buttons run out there. The page arrows and the chips share the row.
+	int room = layout == Layout::Studio ? INT_MAX : kTabRow;
+	room -= paged && layout != Layout::Studio ? kTabPager : 0;
+	for (size_t i = 0; layout != Layout::Studio && i < chips.size(); i++)
+	{
+		const View::Chip &chip = chips[i];
+		room -=
+			kChipPadding + (chip.menu ? kChipCaret : 0) + kChipCell * (TextCells(chip.label) + (chip.value.empty() ? 0 : TextCells(chip.value) + 1));
+	}
+	auto width = [&tabs](int i) { return kTabPadding + (tabs[i].marked ? kTabDot : 0) + kTabCell * TextCells(tabs[i].label); };
+	long long total = 0;
+	for (int i = 0; i < count; i++)
+	{
+		total += width(i);
+	}
+	std::vector<int> fits;
+	if (count <= slots && total <= room)
+	{
+		for (int i = 0; i < count; i++)
+		{
+			fits.push_back(i);
+		}
+		return fits;
+	}
+	// The selected one and the pinned stay whatever happens, the others in order while there's room beside "+N".
+	std::vector<bool> kept(count, false);
+	long long used = kTabMore;
+	int left = slots - 1;
+	for (int i = 0; i < count && left > 0; i++)
+	{
+		if (tabs[i].selected || tabs[i].pinned)
+		{
+			kept[i] = true;
+			used += width(i);
+			left--;
+		}
+	}
+	for (int i = 0; i < count && left > 0; i++)
+	{
+		if (kept[i])
+		{
+			continue;
+		}
+		if (used + width(i) > room)
+		{
+			break;
+		}
+		kept[i] = true;
+		used += width(i);
+		left--;
+	}
+	for (int i = 0; i < count; i++)
+	{
+		if (kept[i])
+		{
+			fits.push_back(i);
+		}
+	}
+	return fits;
+}
+
 std::string panorama_hud::PaletteClass(const std::string &hex)
 {
 	return NearestPalette(hex);
+}
+
+const char *panorama_hud::ToneColorClass(MenuTone tone)
+{
+	switch (tone)
+	{
+		case MenuTone::Accent:
+		case MenuTone::Tier9:
+			return "cm-col14";
+		case MenuTone::Ok:
+		case MenuTone::Tier2:
+			return "cm-col4";
+		case MenuTone::Warn:
+		case MenuTone::Tier5:
+			return "cm-col16";
+		case MenuTone::Bad:
+		case MenuTone::Tier6:
+			return "cm-col15";
+		case MenuTone::Tier1:
+			return "cm-col6";
+		case MenuTone::Tier3:
+			return "cm-col5";
+		case MenuTone::Tier4:
+			return "cm-col9";
+		case MenuTone::Tier7:
+			return "cm-col7";
+		case MenuTone::Tier8:
+			return "cm-col2";
+		case MenuTone::Tier10:
+			return "cm-col3";
+		default:
+			return nullptr;
+	}
+}
+
+int panorama_hud::ClickMessageId()
+{
+	return ResolveClickMessage() ? s_clickMessageId : kClickMessageFallback;
 }
 
 int panorama_hud::TextCells(const std::string &text)
@@ -1217,7 +1350,12 @@ int panorama_hud::TextCells(const std::string &text)
 
 bool panorama_hud::Init()
 {
-	if (Resolved())
+	if (!ResolveClickMessage() && !s_clickMessageWarned)
+	{
+		MMU_LOG_WARN("CCSUsrMsg_CustomHudClicked not found, menu clicks are read from message %d.\n", kClickMessageFallback);
+		s_clickMessageWarned = true;
+	}
+	if (s_hud.Ready())
 	{
 		return true;
 	}
@@ -1232,12 +1370,12 @@ bool panorama_hud::Init()
 	{
 		MMU_LOG_WARN("CCSCustomHudLayout schema fields not found - panorama menus disabled.\n");
 	}
-	return Resolved();
+	return s_hud.Ready();
 }
 
 bool panorama_hud::Ready()
 {
-	return Resolved();
+	return s_hud.Ready();
 }
 
 bool panorama_hud::HasWorld()
@@ -1247,7 +1385,7 @@ bool panorama_hud::HasWorld()
 
 bool panorama_hud::Available(Layout layout)
 {
-	if (!Resolved() || !g_pFullFileSystem)
+	if (!s_hud.Ready() || !g_pFullFileSystem)
 	{
 		return false;
 	}
@@ -1765,7 +1903,8 @@ std::string panorama_hud::Describe()
 		snprintf(line, sizeof(line), "layout %s: %s %s\n", def.name, def.file, mounted ? "mounted" : "NOT MOUNTED");
 		out += line;
 	}
-	snprintf(line, sizeof(line), "clicks seen: %d\n", s_clicksSeen);
+	snprintf(line, sizeof(line), "clicks seen: %d, message %d%s\n", s_clicksSeen, ClickMessageId(),
+			 s_clickMessageId >= 0 ? "" : " (fallback, CCSUsrMsg_CustomHudClicked MISSING)");
 	out += line;
 
 	int windows = 0;

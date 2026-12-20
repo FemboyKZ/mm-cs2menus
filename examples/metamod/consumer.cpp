@@ -76,7 +76,7 @@ public:
 
 	const char *GetLicense() override
 	{
-		return "GPLv3";
+		return "GPL-3.0";
 	}
 
 	const char *GetVersion() override

@@ -1,11 +1,9 @@
 #ifndef _INCLUDE_MENU_MANAGER_H_
 #define _INCLUDE_MENU_MANAGER_H_
 
-#include "src/common.h"
-#include "src/render/panorama_hud.h"
+#include "common.h"
+#include "render/panorama_hud.h"
 #include "interfaces/cs2menus/ics2menus.h"
-
-#include <in_buttons.h>
 
 #include <array>
 #include <cstdint>
@@ -30,17 +28,6 @@ struct MenuManagerSettings
 	std::string addonUrl;
 };
 
-using MenuItemSelectFn = decltype(MenuSpec::onSelect);
-using MenuItemChangeFn = decltype(MenuSpec::onChange);
-using MenuItemCornerFn = decltype(MenuSpec::onCorner);
-using MenuChipFn = decltype(MenuSpec::onChip);
-using MenuTabFn = decltype(MenuSpec::onTab);
-using MenuColumnFn = decltype(MenuSpec::onColumn);
-using MenuScopeFn = decltype(MenuSpec::onScope);
-using MenuRefreshFn = decltype(MenuSpec::onRefresh);
-using MenuInputClearFn = decltype(MenuSpec::onInputClear);
-using MenuEndFn = decltype(MenuSpec::onEnd);
-
 // Backing store for the public ICS2Menus API. Holds menus by handle plus per-player display state,
 // renders them as panorama windows, and routes clicks.
 class MenuManager
@@ -49,21 +36,22 @@ public:
 	// --- API ---
 	// ICS2Menus::ShowFor: a new menu from `spec`, shown at once on the game thread, else on the next frame.
 	// `owner` is the Metamod plugin the callbacks point into, 0 for none. Invalid when refused.
-	MenuHandle Show(int owner, int slot, const MenuSpec &spec, MenuShow how, float curtime);
-	// The menu's contents from `spec`, its viewers keeping their page. False once it's gone.
+	MenuHandle Show(PluginId owner, int slot, const MenuSpec &spec, MenuShow how, float curtime);
+	// The menu's contents from `spec`, its viewer keeping their page. False once it's gone.
 	bool Update(MenuHandle menu, const MenuSpec &spec);
 	void CancelMenu(int slot);
 	void SuspendMenu(int slot);
 	void ResumeMenu(int slot);
-	bool BeginMenuInput(int slot, const char *prompt, const char *hint, MenuInputCancelFn onCancel, int owner = 0);
+	bool BeginMenuInput(int slot, const char *prompt, const char *hint, MenuInputCancelFn onCancel, PluginId owner = 0);
+	// onCancel isn't called.
 	void EndMenuInput(int slot);
 	bool ShowMenuMessage(int slot, const char *text, MenuTone tone, float seconds);
 	bool ShowMenuConfirm(int slot, const char *title, const char *body, const char *cancel, const char *confirm, bool danger, MenuConfirmFn onDone,
-						 int owner = 0);
-	bool ShowNotice(int slot, const char *title, const char *text, const char *hint, float seconds, MenuNoticeFn onMouse1, int owner = 0);
+						 PluginId owner = 0);
+	bool ShowNotice(int slot, const char *title, const char *text, const char *hint, float seconds, MenuNoticeFn onMouse1, PluginId owner = 0);
 	// Only a notice shown with this `owner`, kAnyOwner for whoever's.
-	static constexpr int kAnyOwner = -1;
-	void HideNotice(int slot, int owner = kAnyOwner);
+	static constexpr PluginId kAnyOwner = -1;
+	void HideNotice(int slot, PluginId owner = kAnyOwner);
 	bool AddMenuHint(int slot, const char *keys, const char *text);
 	void ClearMenuHint(int slot);
 	void HideMenuHint(int slot);
@@ -88,8 +76,8 @@ public:
 	// Expire timed-out menus and hide ended windows. Call every GameFrame.
 	void Tick(float curtime);
 
-	// Close a leaving player's menu (fires MenuEnd=Disconnect).
-	void OnPlayerDisconnect(int slot);
+	// Ends the display (Disconnect) and forgets the player. Also on connect, for a display queued while the slot was empty.
+	void ResetSlot(int slot);
 
 	// Yield this slot to another plugin's own menus.
 	// When busy is set, any open cs2menus menu for the slot is cancelled
@@ -102,7 +90,7 @@ public:
 
 	// Takes an unloaded plugin's menus and notices out of use, without calling or destroying anything of theirs.
 	// Main thread. Returns how many of its menus hadn't ended.
-	int DropOwnedBy(int owner);
+	int DropOwnedBy(PluginId owner);
 
 	// Apply settings parsed from core.cfg.
 	void Configure(const MenuManagerSettings &settings);
@@ -111,18 +99,7 @@ public:
 	// Lets the API run engine-touching work inline, or defer it to GameFrame off-thread.
 	void SetMainThread();
 
-	// Resolve a viewing player's language key for label translation.
-	// Set by the plugin from the client's reported cl_language.
-	// When unset (or it returns ""), the translation default language is used.
-	void SetLanguageResolver(std::function<std::string(int slot)> resolver);
-
 private:
-	// As Fill leaves it: codes stripped, values in range, class-safe tokens.
-	struct MenuItem : ::MenuItem
-	{
-		int sectionIndex = -1; // into MenuDef::sections
-	};
-
 	// The popup beside the window: a Stepper's or Choice's, a chip's options, every tab, the jump letters or a row's details.
 	struct Popup
 	{
@@ -142,52 +119,19 @@ private:
 		bool operator==(const Popup &) const = default;
 	};
 
-	struct MenuDef
+	// The spec as Fill leaves it: codes stripped, values in range, class-safe tokens.
+	struct MenuDef : MenuSpec
 	{
-		// The plugin that showed it, see Show.
-		int owner = 0;
-		std::string title;
-		std::vector<MenuItem> items;
-		MenuItemSelectFn onSelect;
-		MenuEndFn onEnd;
-		MenuItemChangeFn onChange;
-		MenuRefreshFn onRefresh;
-		MenuItemCornerFn onCorner;
-
-		// See MenuChip. An action keeps nothing, its `selected` is whether it's drawn lit.
-		// A note is its label and `value`, and takes no click.
-		std::vector<MenuChip> chips;
-		MenuChipFn onChip;
-
-		std::vector<MenuColumn> columns;
-		MenuColumnFn onColumn;
-		bool edited = false;
-
-		// The plugin's tabs in place of the sections'.
-		std::vector<MenuTab> tabs;
-		MenuTabFn onTab;
-		MenuInputClearFn onInputClear;
-		// The item area of a page without items.
-		std::string emptyTitle;
-		std::string emptyText;
-		bool emptyLoading = false;
-		// The header's chip, see MenuSpec::scope.
-		std::string scope;
-		int scopeTeams = 0;
-		MenuScopeFn onScope;
+		// The plugin that showed it, and the only slot it's shown on.
+		PluginId owner = 0;
+		int slot = -1;
+		// Per item, into `sections`, -1 for none.
+		std::vector<int> itemSections;
 		std::vector<std::string> sections;
-		MenuLayout layout = MenuLayout::List;
-		MenuTileSize tileSize = MenuTileSize::Small;
-		std::string image;
-		int pinned = -1;
-		// Beside the pinned item's button.
-		int secondary = -1;
-		::MenuInfo info;
-		bool exitButton = true;
-		bool closeOnSelect = true;
+		// `pinned` and `secondary` as item indexes, -1 for none.
+		int pinnedItem = -1;
+		int secondaryItem = -1;
 		int startItem = -1; // the first selected item, -1 for none
-		// See MenuSpec::indexDelimiter.
-		char indexDelimiter = 0;
 		// Out of every display, freed on the next Tick. Update refuses it.
 		bool ended = false;
 		// An Update from off the game thread, applied on the next frame.
@@ -242,7 +186,7 @@ private:
 		std::string inputHint;
 		MenuInputCancelFn onInputCancel;
 		// onInputCancel's plugin, 0 for unknown.
-		int inputOwner = 0;
+		PluginId inputOwner = 0;
 		// The message line, see ShowMenuMessage. Gone at messageUntil.
 		std::string message;
 		MenuTone messageTone = MenuTone::Default;
@@ -268,7 +212,7 @@ private:
 			bool danger = false;
 			MenuConfirmFn onDone;
 			// onDone's plugin, 0 for unknown.
-			int owner = 0;
+			PluginId owner = 0;
 		};
 
 		Dialog dialog;
@@ -292,8 +236,18 @@ private:
 		float until = 0.0f; // absolute MenuNow time, 0 = until hidden
 		MenuNoticeFn onMouse1;
 		int drawn = -1; // seconds left as drawn
-		int owner = 0;
+		PluginId owner = 0;
 	};
+
+	// Told once the change that ended it is done: onCancel may show menus.
+	struct EndedInput
+	{
+		MenuHandle menu = kInvalidMenuHandle;
+		MenuInputCancelFn onCancel;
+	};
+
+	EndedInput TakeInput(int slot);
+	void TellInputEnded(int slot, EndedInput ended);
 
 	// False when the slot has no window for it.
 	bool RenderNotice(int slot);
@@ -313,11 +267,11 @@ private:
 
 	// Close slot's display and fire its MenuEnd. The callbacks may show or cancel menus meanwhile.
 	void EndDisplay(int slot, MenuEndReason reason);
-	// What a display holds besides its menus, so the slot's next one doesn't open with it.
-	void ClearDisplayState(int slot);
+	// What a display holds besides its menus, so the slot's next one doesn't open with it. Returns the typing it ended.
+	EndedInput ClearDisplayState(int slot);
 
 	// Run a selection: invoke onSelect, then close + fire End(Selected)
-	// if closeOnSelect, else re-render.
+	// unless keepOpen, else re-render.
 	void Select(int slot, int itemIndex);
 
 	static int ClampValue(const MenuItem &item, int value);
@@ -365,9 +319,6 @@ private:
 	void DropForward(int slot, MenuHandle opening);
 	// Fires MenuEnd for every history menu that isn't `current` or still in the history, then forgets them.
 	void EndMenus(int slot, std::vector<MenuHandle> menus, MenuHandle current, MenuEndReason reason);
-
-	// The viewer's language key for the built-in phrases, "" for the default one.
-	std::string Lang(int slot) const;
 
 	void Render(int slot);
 	void RenderPanorama(int slot);
@@ -419,9 +370,6 @@ private:
 	};
 
 	std::vector<TabEntry> Tabs(int slot, const MenuDef &def, const std::vector<Page> &pages, int page) const;
-	// Which of them the row has room for, in order. The rest go behind "+N". `paged`: the page arrows are at the row's end.
-	static std::vector<int> FitTabs(panorama_hud::Layout layout, const std::vector<TabEntry> &tabs,
-									const std::vector<panorama_hud::View::Chip> &chips, bool paged);
 	void PickTab(int slot, int tab);
 	// The layout the menu asks for when the addon has it, else the list.
 	panorama_hud::Layout PanoramaLayout(const MenuDef &def) const;
@@ -439,7 +387,7 @@ private:
 	int PageItem(const MenuDef &def, const Page &page, int index) const;
 	// The biggest size every section fits one page of, at least the menu's own.
 	MenuTileSize TileSize(const MenuDef &def) const;
-	// Runs `change` on a menu's paging while its viewers keep their page's first item.
+	// Runs `change` on a menu's paging while its viewer keeps their page's first item.
 	void Repage(MenuHandle menu, MenuDef &def, const std::function<void()> &change);
 	// Shown after an item's text: a value item's value, else its subtext. Nothing for a readout, its subtext leads.
 	std::string SuffixText(int slot, const MenuDef &def, const MenuItem &item) const;
@@ -448,17 +396,17 @@ private:
 	// Never picked: disabled, or a readout.
 	static bool Inert(const MenuItem &item);
 
-	// Re-render every player currently viewing `menu` (after a live mutation).
+	// Re-render `menu` where it's on screen (after a live mutation).
 	// Defers to the next GameFrame if called off the main thread.
 	void RefreshMenu(MenuHandle menu);
 
-	// An open dialog or popup first, then Back, or exit at the root.
+	// An open dialog, typing or popup first, then Back, or exit at the root.
 	void NavClose(int slot);
 	// Back or exit, asking first with unsaved changes. False with nowhere to go.
 	bool LeaveMenu(int slot);
 
 	// A menu from a spec. Main thread or the lock held.
-	MenuHandle NewMenu(int owner, const MenuSpec &spec);
+	MenuHandle NewMenu(PluginId owner, int slot, const MenuSpec &spec);
 	// Everything `spec` says, over what `def` held.
 	void Fill(MenuDef &def, const MenuSpec &spec);
 	// Text without color codes, telling the owner's log once that it had some. `lines` keeps line breaks.
@@ -479,7 +427,7 @@ private:
 	Notice m_notices[MAXPLAYERS];
 	float m_addonWarned[MAXPLAYERS] = {};
 	// Owners told their text had color codes.
-	std::vector<int> m_colorWarned;
+	std::vector<PluginId> m_colorWarned;
 	// Ended menus to free, see Tick.
 	std::vector<MenuHandle> m_dead;
 
@@ -500,9 +448,6 @@ private:
 	int m_callbackDepth = 0;
 	// Latest MenuNow time, refreshed by Tick/PollButtons/Show so scheduling doesn't need it threaded through every call.
 	float m_curtime = 0.0f;
-
-	// Maps a slot to its language key for label translation (see SetLanguageResolver).
-	std::function<std::string(int)> m_langResolver;
 };
 
 extern MenuManager g_MenuManager;

@@ -65,8 +65,7 @@
 	}
 
 	// Chat replies: permissions and availability
-	// Colors, for every chat reply below: text is {default} unless the line is an error or a denial, which is {red} throughout.
-	// On default lines the values are {green}. On red lines every inserted value is {default}. Usage lines carry no tags.
+	// Every chat reply below is an error or a denial: {red} throughout, an inserted value {default}.
 	"You don't have permission to use this command."
 	{
 		"en"	"{red}You don't have permission to use this command."

@@ -43,8 +43,8 @@ MenuHandle m = g_pMenus->Show(slot, spec);
 
 The full surface is documented in [`ics2menus.h`](https://github.com/FemboyKZ/mm-utils/blob/master/interfaces/cs2menus/ics2menus.h),
 which lives in [mm-utils](https://github.com/FemboyKZ/mm-utils) with a `menus_client.h` helper that does the acquiring above.
-Its `Shutdown()`, called from your `Unload`, ends your menus while their callbacks can still run.
-Without it cs2menus drops them after the unload and logs a warning.
+Its `Shutdown()`, called from your `Unload`, ends the displays your menus are on screen in while their callbacks can still run.
+Without it, and for a menu of yours left in another plugin's history, cs2menus drops them after the unload and logs a warning.
 
 Past plain lists it has value items (toggles, steppers, choices), sections, tones, a history with a back arrow,
 columns of cells, the grid, showcase, studio and columns layouts with tile badges, tabs, chips, an info card,

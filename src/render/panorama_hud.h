@@ -69,8 +69,8 @@ namespace panorama_hud
 	constexpr int kStepButtons = 4;
 	constexpr int kJumpSlots = 36; // the jump popup's letters
 
-	// CS_UM_CustomHudClicked
-	constexpr int kClickMessageId = 390;
+	// CCSUsrMsg_CustomHudClicked's id.
+	int ClickMessageId();
 
 	// Text is plain, colors are palette classes, see PaletteClass.
 	struct View
@@ -123,6 +123,7 @@ namespace panorama_hud
 			std::string label;
 			bool selected = false;
 			bool marked = false; // a dot on the tab
+			bool pinned = false; // kept in the row by FitTabs
 		};
 
 		// Columns: one's heading and how many items are in it.
@@ -159,11 +160,11 @@ namespace panorama_hud
 		struct ListRow
 		{
 			std::string label;
-			std::string sub;       // a second line
-			bool selected = false; // the current option
-			bool marked = false;   // a dot before it
-			int tone = 0;          // 0 plain, 1 ok, 2 warn, 3 bad
-			std::string image;     // an icon before the text
+			std::string sub;                   // a second line
+			bool selected = false;             // the current option
+			bool marked = false;               // a dot before it
+			MenuTone tone = MenuTone::Default; // only Ok, Warn and Bad show
+			std::string image;                 // an icon before the text
 		};
 
 		struct ListPopup
@@ -230,9 +231,9 @@ namespace panorama_hud
 		};
 
 		Input input;
-		// At the screen's bottom, empty hides it. Tone 0 plain, 1 ok, 2 warn, 3 bad.
+		// At the screen's bottom, empty hides it. Only Ok, Warn and Bad show.
 		std::string message;
-		int messageTone = 0;
+		MenuTone messageTone = MenuTone::Default;
 		// In the item area when there are no rows, an empty title hides it. Loading pulses.
 		std::string emptyTitle;
 		std::string emptyText;
@@ -389,9 +390,14 @@ namespace panorama_hud
 
 	int ItemSlots(Layout layout);
 	int NavSlots(Layout layout);
+	// The tabs the row has room for beside the chips, in order, selected and pinned ones kept; the rest go behind "+N".
+	// `paged`: the page arrows are at the row's end.
+	std::vector<int> FitTabs(Layout layout, const std::vector<View::Nav> &tabs, const std::vector<View::Chip> &chips, bool paged);
 
 	// The palette class nearest a "#RRGGBB" or "#RRGGBBAA" color.
 	std::string PaletteClass(const std::string &hex);
+	// A tone's palette class, nullptr for Default and Muted.
+	const char *ToneColorClass(MenuTone tone);
 
 	// How wide a text runs, in characters: 2 for the wide ones (CJK, fullwidth), 0 for what takes no room.
 	// The server can't measure text, this is what its guesses at what fits go by.

@@ -1,5 +1,7 @@
 #include "manager_internal.h"
-#include "src/lang/translations.h"
+#include "lang/translations.h"
+
+#include <in_buttons.h>
 
 #include <algorithm>
 #include <utility>
@@ -27,7 +29,7 @@ void MenuManager::PickChip(int slot, int chip, int selected)
 	{
 		def->chips[chip].selected = selected;
 	}
-	MenuChipFn onChip = def->onChip;
+	const auto onChip = def->onChip;
 	{
 		DepthGuard guard(m_callbackDepth);
 		if (onChip && guard.enter())
@@ -64,7 +66,7 @@ void MenuManager::ActivateValueItem(int slot, int itemIndex)
 	Render(slot);
 }
 
-const MenuManager::MenuItem *MenuManager::EditedItem(int slot) const
+const MenuItem *MenuManager::EditedItem(int slot) const
 {
 	const PlayerMenu &pm = m_players[slot];
 	if (pm.popup.kind != Popup::Kind::Value)
@@ -77,6 +79,23 @@ const MenuManager::MenuItem *MenuManager::EditedItem(int slot) const
 		return nullptr;
 	}
 	return item;
+}
+
+MenuManager::EndedInput MenuManager::TakeInput(int slot)
+{
+	PlayerMenu &pm = m_players[slot];
+	EndedInput ended {std::exchange(pm.inputMenu, kInvalidMenuHandle), std::move(pm.onInputCancel)};
+	pm.onInputCancel = nullptr;
+	return ended;
+}
+
+void MenuManager::TellInputEnded(int slot, EndedInput ended)
+{
+	DepthGuard guard(m_callbackDepth);
+	if (ended.menu != kInvalidMenuHandle && ended.onCancel && guard.enter())
+	{
+		ended.onCancel(ended.menu, slot);
+	}
 }
 
 void MenuManager::StopEdit(int slot)
@@ -121,12 +140,11 @@ bool MenuManager::GuardLeave(int slot, bool wholeDisplay, std::function<void()> 
 	{
 		return false;
 	}
-	const std::string lang = Lang(slot);
 	const std::string title = edited->title;
-	const std::string body = FillTemplate(g_MenuTranslations.Translate(lang, "{title} has changes that aren't applied."), {{"title", title}});
+	const std::string body = FillTemplate(MENU_Label(slot, "{title} has changes that aren't applied."), {{"title", title}});
 	const MenuHandle handle = pm.handle;
-	return ShowMenuConfirm(slot, g_MenuTranslations.Translate(lang, "Discard your edits?").c_str(), body.c_str(),
-						   g_MenuTranslations.Translate(lang, "Keep editing").c_str(), g_MenuTranslations.Translate(lang, "Discard").c_str(), true,
+	return ShowMenuConfirm(slot, MENU_Label(slot, "Discard your edits?").c_str(), body.c_str(), MENU_Label(slot, "Keep editing").c_str(),
+						   MENU_Label(slot, "Discard").c_str(), true,
 						   [this, handle, leave](int s, bool confirmed)
 						   {
 							   if (confirmed && m_players[s].active && m_players[s].handle == handle)
@@ -220,6 +238,17 @@ void MenuManager::NavClose(int slot)
 		AnswerDialog(slot, false);
 		return;
 	}
+	// Like a click: this press only stops typing.
+	if (pm.inputMenu != kInvalidMenuHandle)
+	{
+		const MenuHandle handle = pm.handle;
+		TellInputEnded(slot, TakeInput(slot));
+		if (pm.active && pm.handle == handle)
+		{
+			RenderPanorama(slot);
+		}
+		return;
+	}
 	// Any open popup goes first: a value's, a chip's list, the tabs, the jump letters or a row's details.
 	if (pm.popup.kind != Popup::Kind::None)
 	{
@@ -233,7 +262,7 @@ bool MenuManager::LeaveMenu(int slot)
 {
 	PlayerMenu &pm = m_players[slot];
 	const MenuDef *def = Find(pm.handle);
-	const bool exitable = def && def->exitButton;
+	const bool exitable = def && def->closeButton;
 	if (pm.back.empty() && !exitable)
 	{
 		return false;
@@ -291,7 +320,7 @@ void MenuManager::PickTab(int slot, int tab)
 		RenderPanorama(slot);
 		return;
 	}
-	MenuTabFn onTab = def->onTab;
+	const auto onTab = def->onTab;
 	{
 		DepthGuard guard(m_callbackDepth);
 		if (onTab && guard.enter())
@@ -379,16 +408,7 @@ void MenuManager::OnPanoramaClick(int slot, panorama_hud::Click click, int index
 	// A click calls off typing first. On the field that's all it does.
 	if (pm.inputMenu != kInvalidMenuHandle)
 	{
-		const MenuHandle typing = std::exchange(pm.inputMenu, kInvalidMenuHandle);
-		MenuInputCancelFn onCancel = std::move(pm.onInputCancel);
-		pm.onInputCancel = nullptr;
-		{
-			DepthGuard guard(m_callbackDepth);
-			if (onCancel && typing == pm.handle && guard.enter())
-			{
-				onCancel(typing, slot);
-			}
-		}
+		TellInputEnded(slot, TakeInput(slot));
 		if (click == panorama_hud::Click::Input)
 		{
 			if (pm.active && Find(pm.handle))
@@ -403,6 +423,8 @@ void MenuManager::OnPanoramaClick(int slot, panorama_hud::Click click, int index
 		}
 	}
 
+	// Button ids are client input: studio clicks count only on the studio.
+	const bool studio = PanoramaLayout(*Find(pm.handle)) == panorama_hud::Layout::Studio;
 	switch (click)
 	{
 		case panorama_hud::Click::Close:
@@ -410,7 +432,7 @@ void MenuManager::OnPanoramaClick(int slot, panorama_hud::Click click, int index
 			// The window's own X closes the whole display, history included. Back has its own button here.
 			pm.popup = {};
 			const MenuDef *shown = Find(pm.handle);
-			if (shown && shown->exitButton && !GuardLeave(slot, true, [this, slot] { EndDisplay(slot, MenuEndReason::Exit); }))
+			if (shown && shown->closeButton && !GuardLeave(slot, true, [this, slot] { EndDisplay(slot, MenuEndReason::Exit); }))
 			{
 				EndDisplay(slot, MenuEndReason::Exit);
 			}
@@ -446,7 +468,7 @@ void MenuManager::OnPanoramaClick(int slot, panorama_hud::Click click, int index
 			// The owner rebuilds the page, usually with Show(..., MenuShow::Replace).
 			const MenuHandle handle = pm.handle;
 			const MenuDef *shown = Find(handle);
-			MenuRefreshFn onRefresh = shown ? shown->onRefresh : nullptr;
+			const auto onRefresh = shown ? shown->onRefresh : nullptr;
 			DepthGuard guard(m_callbackDepth);
 			if (onRefresh && guard.enter())
 			{
@@ -483,7 +505,7 @@ void MenuManager::OnPanoramaClick(int slot, panorama_hud::Click click, int index
 			// Only drawn while the field has text.
 			const bool drawn = std::any_of(shown.items.begin(), shown.items.end(),
 										   [](const MenuItem &item) { return item.kind == MenuItemKind::Input && !item.text.empty(); });
-			MenuInputClearFn onClear = shown.onInputClear;
+			const auto onClear = shown.onInputClear;
 			DepthGuard guard(m_callbackDepth);
 			if (drawn && onClear && guard.enter())
 			{
@@ -500,7 +522,7 @@ void MenuManager::OnPanoramaClick(int slot, panorama_hud::Click click, int index
 		case panorama_hud::Click::Scope:
 		{
 			const MenuHandle handle = pm.handle;
-			MenuScopeFn onScope = Find(handle)->onScope;
+			const auto onScope = Find(handle)->onScope;
 			DepthGuard guard(m_callbackDepth);
 			if (onScope && guard.enter())
 			{
@@ -689,7 +711,7 @@ void MenuManager::OnPanoramaClick(int slot, panorama_hud::Click click, int index
 				}
 				break;
 			}
-			MenuItemCornerFn onCorner = Find(handle)->onCorner;
+			const auto onCorner = Find(handle)->onCorner;
 			DepthGuard guard(m_callbackDepth);
 			if (item >= 0 && Find(handle)->items[item].corner != MenuCorner::None && onCorner && guard.enter())
 			{
@@ -719,7 +741,7 @@ void MenuManager::OnPanoramaClick(int slot, panorama_hud::Click click, int index
 		case panorama_hud::Click::Control:
 		{
 			// The control behind the slot, as last drawn. A segment of a Choice drawn in place picks its option.
-			if (index < 0 || index >= static_cast<int>(pm.controlSlots.size()))
+			if (!studio || index < 0 || index >= static_cast<int>(pm.controlSlots.size()))
 			{
 				break;
 			}
@@ -738,18 +760,24 @@ void MenuManager::OnPanoramaClick(int slot, panorama_hud::Click click, int index
 			break;
 		}
 		case panorama_hud::Click::Help:
-			pm.helpOpen = !pm.helpOpen;
-			RenderPanorama(slot);
+			if (studio)
+			{
+				pm.helpOpen = !pm.helpOpen;
+				RenderPanorama(slot);
+			}
 			break;
 		case panorama_hud::Click::HintToggle:
-			pm.hintOff = !pm.hintOff;
-			RenderPanorama(slot);
+			if (studio)
+			{
+				pm.hintOff = !pm.hintOff;
+				RenderPanorama(slot);
+			}
 			break;
 		case panorama_hud::Click::ControlTab:
 		{
 			std::vector<std::string> tabs;
 			StudioControls(*Find(pm.handle), pm.controlTab, tabs);
-			if (index < static_cast<int>(tabs.size()))
+			if (studio && index < static_cast<int>(tabs.size()))
 			{
 				pm.controlTab = tabs[index];
 				RenderPanorama(slot);
@@ -757,7 +785,7 @@ void MenuManager::OnPanoramaClick(int slot, panorama_hud::Click click, int index
 			break;
 		}
 		case panorama_hud::Click::Stage:
-			if (PanoramaLayout(*Find(pm.handle)) != panorama_hud::Layout::Studio)
+			if (!studio)
 			{
 				break;
 			}
@@ -789,7 +817,7 @@ void MenuManager::OnPanoramaClick(int slot, panorama_hud::Click click, int index
 			{
 				break;
 			}
-			MenuColumnFn onColumn = shown.onColumn;
+			const auto onColumn = shown.onColumn;
 			DepthGuard guard(m_callbackDepth);
 			if (onColumn && guard.enter())
 			{

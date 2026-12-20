@@ -5,11 +5,15 @@ on:
     branches: ["*"]
     paths:
       - "workshop/**"
+      - "src/cs2menus.cpp"
+      - "configs/core.cfg"
       - ".github/workflows/layouts.yml"
   pull_request:
     branches: ["*"]
     paths:
       - "workshop/**"
+      - "src/cs2menus.cpp"
+      - "configs/core.cfg"
       - ".github/workflows/layouts.yml"
 
 concurrency:
@@ -29,3 +33,5 @@ jobs:
         run: python3 workshop/tools/gen_layouts.py
       - name: Compare
         run: git diff --exit-code -- workshop/panorama/layout
+      - name: Fonts
+        run: python3 workshop/tools/check_fonts.py
