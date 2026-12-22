@@ -18,8 +18,7 @@ namespace
 // Stores a filter's new selection, then tells the owner, who usually rebuilds the menu. An action only tells.
 void MenuManager::PickChip(int slot, int chip, int selected)
 {
-	PlayerMenu &pm = m_players[slot];
-	const MenuHandle handle = pm.handle;
+	const MenuHandle handle = m_players[slot].handle;
 	MenuDef *def = Find(handle);
 	if (!def || chip < 0 || chip >= static_cast<int>(def->chips.size()))
 	{
@@ -29,18 +28,8 @@ void MenuManager::PickChip(int slot, int chip, int selected)
 	{
 		def->chips[chip].selected = selected;
 	}
-	const auto onChip = def->onChip;
-	{
-		DepthGuard guard(m_callbackDepth);
-		if (onChip && guard.enter())
-		{
-			onChip(handle, slot, chip, selected);
-		}
-	}
-	if (pm.active && pm.handle == handle)
-	{
-		RenderPanorama(slot);
-	}
+	Call(def->onChip, handle, slot, chip, selected);
+	RenderIfShown(slot, handle);
 }
 
 void MenuManager::ActivateValueItem(int slot, int itemIndex)
@@ -54,6 +43,12 @@ void MenuManager::ActivateValueItem(int slot, int itemIndex)
 	if (item->kind == MenuItemKind::Toggle)
 	{
 		StepValue(slot, itemIndex, 1);
+		return;
+	}
+	// Without options there's no list to open.
+	if (item->kind == MenuItemKind::Choice && item->options.empty())
+	{
+		Render(slot);
 		return;
 	}
 	pm.popup = {Popup::Kind::Value, itemIndex};
@@ -91,10 +86,9 @@ MenuManager::EndedInput MenuManager::TakeInput(int slot)
 
 void MenuManager::TellInputEnded(int slot, EndedInput ended)
 {
-	DepthGuard guard(m_callbackDepth);
-	if (ended.menu != kInvalidMenuHandle && ended.onCancel && guard.enter())
+	if (ended.menu != kInvalidMenuHandle)
 	{
-		ended.onCancel(ended.menu, slot);
+		Call(std::move(ended.onCancel), ended.menu, slot);
 	}
 }
 
@@ -111,18 +105,8 @@ void MenuManager::AnswerDialog(int slot, bool confirmed)
 	const MenuHandle handle = pm.handle;
 	MenuConfirmFn onDone = std::move(pm.dialog.onDone);
 	pm.dialog = {};
-	{
-		DepthGuard guard(m_callbackDepth);
-		if (onDone && guard.enter())
-		{
-			onDone(slot, confirmed);
-		}
-	}
-	// Unless the handler showed something else.
-	if (pm.active && pm.handle == handle && !pm.dialog.open)
-	{
-		Render(slot);
-	}
+	Call(std::move(onDone), slot, confirmed);
+	RenderIfShown(slot, handle);
 }
 
 bool MenuManager::GuardLeave(int slot, bool wholeDisplay, std::function<void()> leave)
@@ -142,16 +126,25 @@ bool MenuManager::GuardLeave(int slot, bool wholeDisplay, std::function<void()> 
 	}
 	const std::string title = edited->title;
 	const std::string body = FillTemplate(MENU_Label(slot, "{title} has changes that aren't applied."), {{"title", title}});
-	const MenuHandle handle = pm.handle;
-	return ShowMenuConfirm(slot, MENU_Label(slot, "Discard your edits?").c_str(), body.c_str(), MENU_Label(slot, "Keep editing").c_str(),
-						   MENU_Label(slot, "Discard").c_str(), true,
-						   [this, handle, leave](int s, bool confirmed)
-						   {
-							   if (confirmed && m_players[s].active && m_players[s].handle == handle)
-							   {
-								   leave();
-							   }
-						   });
+	const bool shown = ShowMenuConfirm(slot, MENU_Label(slot, "Discard your edits?").c_str(), body.c_str(), MENU_Label(slot, "Keep editing").c_str(),
+									   MENU_Label(slot, "Discard").c_str(), true,
+									   [leave](int, bool confirmed)
+									   {
+										   if (confirmed)
+										   {
+											   leave();
+										   }
+									   });
+	pm.dialog.leaving = shown;
+	return shown;
+}
+
+void MenuManager::DropLeaveDialog(int slot)
+{
+	if (m_players[slot].dialog.leaving)
+	{
+		m_players[slot].dialog = {};
+	}
 }
 
 bool MenuManager::WantsButtonInput(int slot) const
@@ -221,7 +214,7 @@ void MenuManager::PollButtons(int slot, uint64_t heldButtons, uint64_t pressedBu
 	if (newly & IN_ATTACK)
 	{
 		pm.turning = false;
-		RenderPanorama(slot);
+		Render(slot);
 	}
 }
 
@@ -243,10 +236,7 @@ void MenuManager::NavClose(int slot)
 	{
 		const MenuHandle handle = pm.handle;
 		TellInputEnded(slot, TakeInput(slot));
-		if (pm.active && pm.handle == handle)
-		{
-			RenderPanorama(slot);
-		}
+		RenderIfShown(slot, handle);
 		return;
 	}
 	// Any open popup goes first: a value's, a chip's list, the tabs, the jump letters or a row's details.
@@ -317,22 +307,12 @@ void MenuManager::PickTab(int slot, int tab)
 	if (def->tabs.empty())
 	{
 		pm.page = tabs[tab].target;
-		RenderPanorama(slot);
+		Render(slot);
 		return;
 	}
-	const auto onTab = def->onTab;
-	{
-		DepthGuard guard(m_callbackDepth);
-		if (onTab && guard.enter())
-		{
-			onTab(handle, slot, tabs[tab].target);
-		}
-	}
+	Call(def->onTab, handle, slot, tabs[tab].target);
 	// The plugin usually shows another menu. When it didn't, the list of tabs still closes.
-	if (pm.active && !pm.suspended && pm.handle == handle && Find(handle))
-	{
-		RenderPanorama(slot);
-	}
+	RenderIfShown(slot, handle);
 }
 
 int MenuManager::ClickedItem(int slot, int index) const
@@ -347,7 +327,6 @@ int MenuManager::ClickedItem(int slot, int index) const
 	if (!pm.panoramaSlots.empty())
 	{
 		const int item = index >= 0 && index < static_cast<int>(pm.panoramaSlots.size()) ? pm.panoramaSlots[index] : -1;
-		// As last drawn: an item removed off the main thread is gone before the redraw.
 		return item < static_cast<int>(shown->items.size()) ? item : -1;
 	}
 	const std::vector<Page> pages = Pages(*shown);
@@ -380,13 +359,7 @@ void MenuManager::OnPanoramaClick(int slot, panorama_hud::Click click, int index
 	}
 	if (click == panorama_hud::Click::Notice)
 	{
-		// A copy, the callback may show or hide the notice.
-		MenuNoticeFn onMouse1 = m_notices[slot].onMouse1;
-		DepthGuard guard(m_callbackDepth);
-		if (onMouse1 && guard.enter())
-		{
-			onMouse1(slot);
-		}
+		Call(m_notices[slot].onMouse1, slot);
 		return;
 	}
 	PlayerMenu &pm = m_players[slot];
@@ -408,37 +381,36 @@ void MenuManager::OnPanoramaClick(int slot, panorama_hud::Click click, int index
 	// A click calls off typing first. On the field that's all it does.
 	if (pm.inputMenu != kInvalidMenuHandle)
 	{
+		const MenuHandle handle = pm.handle;
+		const unsigned revision = Find(handle)->revision;
 		TellInputEnded(slot, TakeInput(slot));
-		if (click == panorama_hud::Click::Input)
-		{
-			if (pm.active && Find(pm.handle))
-			{
-				RenderPanorama(slot);
-			}
-			return;
-		}
-		if (!pm.active || !Find(pm.handle))
+		Render(slot);
+		// The click was for what the window showed before onCancel.
+		if (click == panorama_hud::Click::Input || !pm.active || pm.suspended || pm.handle != handle || Find(handle)->revision != revision
+			|| pm.dialog.open)
 		{
 			return;
 		}
 	}
+	ClickMenu(slot, click, index);
+}
 
-	// Button ids are client input: studio clicks count only on the studio.
-	const bool studio = PanoramaLayout(*Find(pm.handle)) == panorama_hud::Layout::Studio;
+void MenuManager::ClickMenu(int slot, panorama_hud::Click click, int index)
+{
+	using panorama_hud::Click;
+	PlayerMenu &pm = m_players[slot];
+	const MenuDef &shown = *Find(pm.handle);
 	switch (click)
 	{
-		case panorama_hud::Click::Close:
-		{
+		case Click::Close:
 			// The window's own X closes the whole display, history included. Back has its own button here.
 			pm.popup = {};
-			const MenuDef *shown = Find(pm.handle);
-			if (shown && shown->closeButton && !GuardLeave(slot, true, [this, slot] { EndDisplay(slot, MenuEndReason::Exit); }))
+			if (shown.closeButton && !GuardLeave(slot, true, [this, slot] { EndDisplay(slot, MenuEndReason::Exit); }))
 			{
 				EndDisplay(slot, MenuEndReason::Exit);
 			}
 			break;
-		}
-		case panorama_hud::Click::Back:
+		case Click::Back:
 			// The header's buttons are only dimmed with nothing to do, their clicks still come.
 			if (!HasBack(slot))
 			{
@@ -450,7 +422,7 @@ void MenuManager::OnPanoramaClick(int slot, panorama_hud::Click click, int index
 				GoBack(slot);
 			}
 			break;
-		case panorama_hud::Click::Forward:
+		case Click::Forward:
 			if (!HasForward(slot))
 			{
 				break;
@@ -458,290 +430,324 @@ void MenuManager::OnPanoramaClick(int slot, panorama_hud::Click click, int index
 			pm.popup = {};
 			GoForward(slot);
 			break;
-		case panorama_hud::Click::Collapse:
+		case Click::Collapse:
 			pm.popup = {};
 			pm.collapsed = !pm.collapsed;
 			Render(slot);
 			break;
-		case panorama_hud::Click::Refresh:
-		{
+		case Click::Refresh:
 			// The owner rebuilds the page, usually with Show(..., MenuShow::Replace).
-			const MenuHandle handle = pm.handle;
-			const MenuDef *shown = Find(handle);
-			const auto onRefresh = shown ? shown->onRefresh : nullptr;
-			DepthGuard guard(m_callbackDepth);
-			if (onRefresh && guard.enter())
+			CallFromWindow(slot, shown.onRefresh);
+			break;
+		case Click::Scope:
+			CallFromWindow(slot, shown.onScope);
+			break;
+		case Click::Input:
+			ClickInput(slot);
+			break;
+		case Click::InputClear:
+			// Only drawn while the field has text.
+			if (std::any_of(shown.items.begin(), shown.items.end(),
+							[](const MenuItem &item) { return item.kind == MenuItemKind::Input && !item.text.empty(); }))
 			{
-				const bool hadPopup = pm.popup.kind != Popup::Kind::None;
-				pm.popup = {};
-				onRefresh(handle, slot);
-				if (hadPopup && pm.active && pm.handle == handle)
-				{
-					RedrawPanorama(slot);
-				}
+				CallFromWindow(slot, shown.onInputClear);
 			}
 			break;
-		}
-		case panorama_hud::Click::PopupClose:
+		case Click::PopupClose:
 			StopEdit(slot);
 			break;
-		case panorama_hud::Click::Step:
-		{
-			const MenuItem *edited = EditedItem(slot);
-			if (edited && edited->kind == MenuItemKind::Stepper && index >= 0 && index < panorama_hud::kStepButtons)
+		case Click::Step:
+			ClickStep(slot, index);
+			break;
+		case Click::Chip:
+			ClickChip(slot, index);
+			break;
+		case Click::Jump:
+			ClickLetter(slot, index);
+			break;
+		case Click::ListRow:
+			ClickListRow(slot, index);
+			break;
+		case Click::ListPrev:
+		case Click::ListNext:
+			if (pm.popup.kind != Popup::Kind::None)
 			{
-				const int count = StepCounts(*edited)[index];
-				if (count != 0)
-				{
-					StepValue(slot, pm.popup.index, count);
-				}
+				// Drawing clamps the page.
+				pm.editPage = std::max(0, pm.editPage + (click == Click::ListNext ? 1 : -1));
+				Render(slot);
 			}
 			break;
-		}
-		case panorama_hud::Click::InputClear:
-		{
-			const MenuHandle handle = pm.handle;
-			const MenuDef &shown = *Find(handle);
-			// Only drawn while the field has text.
-			const bool drawn = std::any_of(shown.items.begin(), shown.items.end(),
-										   [](const MenuItem &item) { return item.kind == MenuItemKind::Input && !item.text.empty(); });
-			const auto onClear = shown.onInputClear;
-			DepthGuard guard(m_callbackDepth);
-			if (drawn && onClear && guard.enter())
+		case Click::Nav:
+			ClickNav(slot, index);
+			break;
+		case Click::Item:
+			ClickItem(slot, index);
+			break;
+		case Click::ItemDec:
+			ClickItemStep(slot, index, -1);
+			break;
+		case Click::ItemInc:
+			ClickItemStep(slot, index, 1);
+			break;
+		case Click::Corner:
+			ClickCorner(slot, index);
+			break;
+		case Click::Action:
+			Select(slot, PinnedItem(shown));
+			break;
+		case Click::Action2:
+			Select(slot, SecondaryItem(shown));
+			break;
+		case Click::Control:
+		case Click::ControlTab:
+		case Click::Help:
+		case Click::HintToggle:
+		case Click::Stage:
+			// Button ids are client input: these count only on the studio.
+			if (PanoramaLayout(shown) == panorama_hud::Layout::Studio)
 			{
-				const bool hadPopup = pm.popup.kind != Popup::Kind::None;
-				pm.popup = {};
-				onClear(handle, slot);
-				if (hadPopup && pm.active && pm.handle == handle)
-				{
-					RedrawPanorama(slot);
-				}
+				ClickStudio(slot, click, index);
 			}
 			break;
-		}
-		case panorama_hud::Click::Scope:
-		{
-			const MenuHandle handle = pm.handle;
-			const auto onScope = Find(handle)->onScope;
-			DepthGuard guard(m_callbackDepth);
-			if (onScope && guard.enter())
+		case Click::PagePrev:
+			ClickPager(slot, -1);
+			break;
+		case Click::PageNext:
+			ClickPager(slot, 1);
+			break;
+		case Click::Column:
+			if (index >= 0 && index < static_cast<int>(shown.columns.size()))
 			{
-				const bool hadPopup = pm.popup.kind != Popup::Kind::None;
-				pm.popup = {};
-				onScope(handle, slot);
-				if (hadPopup && pm.active && pm.handle == handle)
-				{
-					RedrawPanorama(slot);
-				}
+				CallFromWindow(slot, shown.onColumn, index);
 			}
 			break;
-		}
-		case panorama_hud::Click::Input:
-		{
-			const MenuDef &shown = *Find(pm.handle);
-			for (int i = 0; i < static_cast<int>(shown.items.size()); i++)
-			{
-				if (shown.items[i].kind == MenuItemKind::Input)
-				{
-					pm.popup = {};
-					Select(slot, i);
-					break;
-				}
-			}
+		case Click::DialogYes:
+		case Click::DialogNo:
+		case Click::Notice:
+		case Click::None:
 			break;
-		}
-		case panorama_hud::Click::Chip:
+	}
+}
+
+void MenuManager::ClickStep(int slot, int button)
+{
+	const MenuItem *edited = EditedItem(slot);
+	if (!edited || edited->kind != MenuItemKind::Stepper || button < 0 || button >= panorama_hud::kStepButtons)
+	{
+		return;
+	}
+	const int count = StepCounts(*edited)[button];
+	if (count != 0)
+	{
+		StepValue(slot, m_players[slot].popup.index, count);
+	}
+}
+
+void MenuManager::ClickInput(int slot)
+{
+	PlayerMenu &pm = m_players[slot];
+	const std::vector<MenuItem> &items = Find(pm.handle)->items;
+	const auto field = std::find_if(items.begin(), items.end(), [](const MenuItem &item) { return item.kind == MenuItemKind::Input; });
+	if (field != items.end())
+	{
+		pm.popup = {};
+		Select(slot, static_cast<int>(field - items.begin()));
+	}
+}
+
+void MenuManager::ClickChip(int slot, int index)
+{
+	PlayerMenu &pm = m_players[slot];
+	const MenuDef &shown = *Find(pm.handle);
+	// The one after the plugin's is the jump chip, when it's there.
+	if (index == static_cast<int>(shown.chips.size()))
+	{
+		pm.popup = pm.popup.kind == Popup::Kind::Jump ? Popup {} : Popup {Popup::Kind::Jump};
+		Render(slot);
+		return;
+	}
+	if (index < 0 || index > static_cast<int>(shown.chips.size()))
+	{
+		return;
+	}
+	const MenuChip &chip = shown.chips[index];
+	if (chip.kind == MenuChip::Kind::Note)
+	{
+		return;
+	}
+	const bool action = chip.kind == MenuChip::Kind::Action;
+	if (chip.options.empty())
+	{
+		pm.popup = {};
+		PickChip(slot, index, action || chip.selected > 0 ? 0 : 1);
+		return;
+	}
+	// A second click closes its list.
+	const Popup options {Popup::Kind::Chip, index};
+	const bool open = pm.popup == options;
+	pm.popup = open ? Popup {} : options;
+	pm.editPage = open || action || chip.selected < 0 ? 0 : chip.selected / panorama_hud::kListSlots;
+	Render(slot);
+}
+
+void MenuManager::ClickLetter(int slot, int letter)
+{
+	PlayerMenu &pm = m_players[slot];
+	const MenuDef &shown = *Find(pm.handle);
+	const std::vector<IndexRange> letters = JumpLetters(shown, Pages(shown));
+	if (pm.popup.kind == Popup::Kind::Jump && letter >= 0 && letter < static_cast<int>(letters.size()))
+	{
+		pm.popup = {};
+		pm.page = PageOf(shown, letters[letter].first);
+		Render(slot);
+	}
+}
+
+void MenuManager::ClickListRow(int slot, int row)
+{
+	PlayerMenu &pm = m_players[slot];
+	if (row < 0)
+	{
+		return;
+	}
+	const int option = pm.editPage * panorama_hud::kListSlots + row;
+	const int index = pm.popup.index;
+	if (pm.popup.kind == Popup::Kind::Tabs)
+	{
+		PickTab(slot, option);
+	}
+	else if (pm.popup.kind == Popup::Kind::Chip)
+	{
+		const MenuDef &shown = *Find(pm.handle);
+		if (index < static_cast<int>(shown.chips.size()) && option < static_cast<int>(shown.chips[index].options.size()))
 		{
-			const MenuDef &shown = *Find(pm.handle);
-			// The one after the plugin's is the jump chip, when it's there.
-			if (index == static_cast<int>(shown.chips.size()))
-			{
-				pm.popup = pm.popup.kind == Popup::Kind::Jump ? Popup {} : Popup {Popup::Kind::Jump};
-				RenderPanorama(slot);
-				break;
-			}
-			if (index < 0 || index >= static_cast<int>(shown.chips.size()))
-			{
-				break;
-			}
+			// Like a dropdown, and a filter's selected option again clears it.
 			const MenuChip &chip = shown.chips[index];
-			if (chip.kind == MenuChip::Kind::Note)
-			{
-				break;
-			}
-			if (chip.options.empty())
-			{
-				pm.popup = {};
-				PickChip(slot, index, chip.kind == MenuChip::Kind::Action ? 0 : chip.selected > 0 ? 0 : 1);
-				break;
-			}
-			// A second click closes its list.
-			const Popup options {Popup::Kind::Chip, index};
-			const bool open = pm.popup == options;
-			pm.popup = open ? Popup {} : options;
-			pm.editPage = open || chip.kind == MenuChip::Kind::Action || chip.selected < 0 ? 0 : chip.selected / panorama_hud::kListSlots;
-			RenderPanorama(slot);
-			break;
+			const int selected = chip.kind != MenuChip::Kind::Action && option == chip.selected ? -1 : option;
+			pm.popup = {};
+			pm.editPage = 0;
+			PickChip(slot, index, selected);
 		}
-		case panorama_hud::Click::Jump:
+	}
+	else if (const MenuItem *edited = EditedItem(slot);
+			 edited && edited->kind == MenuItemKind::Choice && option < static_cast<int>(edited->options.size()))
+	{
+		// A pick closes the list, like a dropdown.
+		pm.popup = {};
+		pm.editPage = 0;
+		ChangeValue(slot, index, option);
+	}
+}
+
+void MenuManager::ClickNav(int slot, int index)
+{
+	PlayerMenu &pm = m_players[slot];
+	if (index < 0 || index >= static_cast<int>(pm.panoramaNav.size()))
+	{
+		return;
+	}
+	const int target = pm.panoramaNav[index];
+	if (target != kNavMore)
+	{
+		PickTab(slot, target);
+		return;
+	}
+	// A second click closes the list.
+	pm.popup = pm.popup.kind == Popup::Kind::Tabs ? Popup {} : Popup {Popup::Kind::Tabs};
+	pm.editPage = 0;
+	Render(slot);
+}
+
+void MenuManager::ClickItem(int slot, int index)
+{
+	PlayerMenu &pm = m_players[slot];
+	const int item = ClickedItem(slot, index);
+	const int option = index >= 0 && index < static_cast<int>(pm.panoramaOptions.size()) ? pm.panoramaOptions[index] : -1;
+	if (item < 0)
+	{
+		return;
+	}
+	if (option < 0)
+	{
+		// Select re-renders on a disabled row.
+		Select(slot, item);
+		return;
+	}
+	// A segment of a Choice drawn in place: the pick is the click.
+	pm.popup = {};
+	if (Inert(Find(pm.handle)->items[item]))
+	{
+		Render(slot);
+	}
+	else
+	{
+		ChangeValue(slot, item, option);
+	}
+}
+
+// A list row's own buttons: a Stepper a step, a Choice the option before or after, without the popup.
+void MenuManager::ClickItemStep(int slot, int index, int steps)
+{
+	PlayerMenu &pm = m_players[slot];
+	const int item = ClickedItem(slot, index);
+	if (item >= 0 && Find(pm.handle)->items[item].kind != MenuItemKind::Toggle)
+	{
+		pm.popup = {};
+		StepValue(slot, item, steps);
+	}
+}
+
+void MenuManager::ClickCorner(int slot, int index)
+{
+	PlayerMenu &pm = m_players[slot];
+	const MenuDef &shown = *Find(pm.handle);
+	const int item = ClickedItem(slot, index);
+	if (item < 0)
+	{
+		return;
+	}
+	// The list's is its row's details, a second click closes them.
+	if (PanoramaLayout(shown) == panorama_hud::Layout::List)
+	{
+		if (!shown.items[item].details.empty())
 		{
-			const MenuDef &shown = *Find(pm.handle);
-			const std::vector<IndexRange> letters = JumpLetters(shown, Pages(shown));
-			if (pm.popup.kind == Popup::Kind::Jump && index >= 0 && index < static_cast<int>(letters.size()))
-			{
-				pm.popup = {};
-				pm.page = PageOf(shown, letters[index].first);
-				RenderPanorama(slot);
-			}
-			break;
+			const Popup details {Popup::Kind::Details, item};
+			pm.popup = pm.popup == details ? Popup {} : details;
+			pm.editPage = 0;
+			Render(slot);
 		}
-		case panorama_hud::Click::ListRow:
-		{
-			if (pm.popup.kind == Popup::Kind::Tabs)
-			{
-				PickTab(slot, pm.editPage * panorama_hud::kListSlots + index);
-				break;
-			}
-			if (const int chip = pm.popup.kind == Popup::Kind::Chip ? pm.popup.index : -1; chip >= 0)
-			{
-				const MenuDef &shown = *Find(pm.handle);
-				const int option = pm.editPage * panorama_hud::kListSlots + index;
-				if (chip < static_cast<int>(shown.chips.size()) && index >= 0 && option < static_cast<int>(shown.chips[chip].options.size()))
-				{
-					// Like a dropdown, and a filter's selected option again clears it.
-					const int selected = shown.chips[chip].kind != MenuChip::Kind::Action && option == shown.chips[chip].selected ? -1 : option;
-					pm.popup = {};
-					pm.editPage = 0;
-					PickChip(slot, chip, selected);
-				}
-				break;
-			}
-			const MenuItem *edited = EditedItem(slot);
-			const int option = pm.editPage * panorama_hud::kListSlots + index;
-			if (edited && edited->kind == MenuItemKind::Choice && index >= 0 && option < static_cast<int>(edited->options.size()))
-			{
-				// A pick closes the list, like a dropdown.
-				const int itemIndex = pm.popup.index;
-				pm.popup = {};
-				pm.editPage = 0;
-				ChangeValue(slot, itemIndex, option);
-			}
-			break;
-		}
-		case panorama_hud::Click::ListPrev:
-		case panorama_hud::Click::ListNext:
-			if (EditedItem(slot) || (pm.popup.kind != Popup::Kind::None && pm.popup.kind != Popup::Kind::Value))
-			{
-				// RenderPanorama clamps the page.
-				pm.editPage = std::max(0, pm.editPage + (click == panorama_hud::Click::ListNext ? 1 : -1));
-				RenderPanorama(slot);
-			}
-			break;
-		case panorama_hud::Click::Nav:
-		{
-			if (index < 0 || index >= static_cast<int>(pm.panoramaNav.size()))
-			{
-				break;
-			}
-			const int target = pm.panoramaNav[index];
-			if (target == kNavMore)
-			{
-				// A second click closes the list.
-				pm.popup = pm.popup.kind == Popup::Kind::Tabs ? Popup {} : Popup {Popup::Kind::Tabs};
-				pm.editPage = 0;
-				RenderPanorama(slot);
-			}
-			else
-			{
-				PickTab(slot, target);
-			}
-			break;
-		}
-		case panorama_hud::Click::Item:
-		{
-			const MenuDef &shown = *Find(pm.handle);
-			const int item = ClickedItem(slot, index);
-			const int option = index >= 0 && index < static_cast<int>(pm.panoramaOptions.size()) ? pm.panoramaOptions[index] : -1;
-			if (item >= 0 && option >= 0)
-			{
-				// A segment of a Choice drawn in place: the pick is the click.
-				pm.popup = {};
-				if (Inert(shown.items[item]))
-				{
-					Render(slot);
-				}
-				else
-				{
-					ChangeValue(slot, item, option);
-				}
-			}
-			else if (item >= 0)
-			{
-				// Select re-renders on a disabled row.
-				Select(slot, item);
-			}
-			break;
-		}
-		case panorama_hud::Click::ItemDec:
-		case panorama_hud::Click::ItemInc:
-		{
-			// A list row's own buttons: a Stepper a step, a Choice the option before or after, without the popup.
-			const MenuDef &shown = *Find(pm.handle);
-			const int item = ClickedItem(slot, index);
-			if (item >= 0 && shown.items[item].kind != MenuItemKind::Toggle)
-			{
-				pm.popup = {};
-				StepValue(slot, item, click == panorama_hud::Click::ItemDec ? -1 : 1);
-			}
-			break;
-		}
-		case panorama_hud::Click::Corner:
-		{
-			const MenuHandle handle = pm.handle;
-			const int item = ClickedItem(slot, index);
-			// The list's is its row's details, a second click closes them.
-			if (PanoramaLayout(*Find(handle)) == panorama_hud::Layout::List)
-			{
-				if (item >= 0 && !Find(handle)->items[item].details.empty())
-				{
-					const Popup details {Popup::Kind::Details, item};
-					pm.popup = pm.popup == details ? Popup {} : details;
-					pm.editPage = 0;
-					RenderPanorama(slot);
-				}
-				break;
-			}
-			const auto onCorner = Find(handle)->onCorner;
-			DepthGuard guard(m_callbackDepth);
-			if (item >= 0 && Find(handle)->items[item].corner != MenuCorner::None && onCorner && guard.enter())
-			{
-				const std::string id = Find(handle)->items[item].id;
-				onCorner(handle, slot, item, id);
-			}
-			break;
-		}
-		case panorama_hud::Click::Action:
-		{
-			const int pinned = PinnedItem(*Find(pm.handle));
-			if (pinned >= 0)
-			{
-				Select(slot, pinned);
-			}
-			break;
-		}
-		case panorama_hud::Click::Action2:
-		{
-			const int secondary = SecondaryItem(*Find(pm.handle));
-			if (secondary >= 0)
-			{
-				Select(slot, secondary);
-			}
-			break;
-		}
+		return;
+	}
+	if (shown.items[item].corner != MenuCorner::None)
+	{
+		CallFromWindow(slot, shown.onCorner, item, shown.items[item].id);
+	}
+}
+
+void MenuManager::ClickPager(int slot, int pages)
+{
+	PlayerMenu &pm = m_players[slot];
+	// Within the current section, the tabs switch sections.
+	const std::vector<Page> all = Pages(*Find(pm.handle));
+	const int count = static_cast<int>(all.size());
+	const int target = pm.page + pages;
+	if (pm.page < count && target >= 0 && target < count && all[target].section == all[pm.page].section)
+	{
+		pm.popup = {};
+		pm.page = target;
+		Render(slot);
+	}
+}
+
+void MenuManager::ClickStudio(int slot, panorama_hud::Click click, int index)
+{
+	PlayerMenu &pm = m_players[slot];
+	switch (click)
+	{
 		case panorama_hud::Click::Control:
 		{
 			// The control behind the slot, as last drawn. A segment of a Choice drawn in place picks its option.
-			if (!studio || index < 0 || index >= static_cast<int>(pm.controlSlots.size()))
+			if (index < 0 || index >= static_cast<int>(pm.controlSlots.size()))
 			{
 				break;
 			}
@@ -759,74 +765,33 @@ void MenuManager::OnPanoramaClick(int slot, panorama_hud::Click click, int index
 			}
 			break;
 		}
-		case panorama_hud::Click::Help:
-			if (studio)
-			{
-				pm.helpOpen = !pm.helpOpen;
-				RenderPanorama(slot);
-			}
-			break;
-		case panorama_hud::Click::HintToggle:
-			if (studio)
-			{
-				pm.hintOff = !pm.hintOff;
-				RenderPanorama(slot);
-			}
-			break;
 		case panorama_hud::Click::ControlTab:
 		{
 			std::vector<std::string> tabs;
 			StudioControls(*Find(pm.handle), pm.controlTab, tabs);
-			if (studio && index < static_cast<int>(tabs.size()))
+			if (index >= 0 && index < static_cast<int>(tabs.size()))
 			{
 				pm.controlTab = tabs[index];
-				RenderPanorama(slot);
+				Render(slot);
 			}
 			break;
 		}
+		case panorama_hud::Click::Help:
+			pm.helpOpen = !pm.helpOpen;
+			Render(slot);
+			break;
+		case panorama_hud::Click::HintToggle:
+			pm.hintOff = !pm.hintOff;
+			Render(slot);
+			break;
 		case panorama_hud::Click::Stage:
-			if (!studio)
-			{
-				break;
-			}
 			// The cursor goes, so the mouse turns the view. PollButtons brings it back on the next attack press.
 			pm.popup = {};
 			pm.turning = true;
 			pm.buttonsPrimed = false;
-			RenderPanorama(slot);
+			Render(slot);
 			break;
-		case panorama_hud::Click::PagePrev:
-		case panorama_hud::Click::PageNext:
-		{
-			// Within the current section, the tabs switch sections.
-			const std::vector<Page> pages = Pages(*Find(pm.handle));
-			const int target = pm.page + (click == panorama_hud::Click::PageNext ? 1 : -1);
-			if (pm.page < static_cast<int>(pages.size()) && target >= 0 && target < static_cast<int>(pages.size())
-				&& pages[target].section == pages[pm.page].section)
-			{
-				pm.page = target;
-				RenderPanorama(slot);
-			}
-			break;
-		}
-		case panorama_hud::Click::Column:
-		{
-			const MenuHandle handle = pm.handle;
-			const MenuDef &shown = *Find(handle);
-			if (index < 0 || index >= static_cast<int>(shown.columns.size()))
-			{
-				break;
-			}
-			const auto onColumn = shown.onColumn;
-			DepthGuard guard(m_callbackDepth);
-			if (onColumn && guard.enter())
-			{
-				onColumn(handle, slot, index);
-			}
-			break;
-		}
-		case panorama_hud::Click::Notice:
-		case panorama_hud::Click::None:
+		default:
 			break;
 	}
 }

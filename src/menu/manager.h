@@ -15,18 +15,7 @@
 #include <unordered_map>
 #include <vector>
 
-// Settings parsed from core.cfg and pushed in via Configure.
-struct MenuManagerSettings
-{
-	// A font class from the addon's fonts.css, colors, and click sounds.
-	std::string panoramaFontClass = "font-stratum2-medium";
-	std::string panoramaTitleColor = "#FFFFFF";
-	std::string panoramaItemColor = "#FFFFFF";
-	std::string panoramaDisabledColor = "#707070";
-	bool panoramaSounds = false;
-	// The addon's workshop page, given to players when the server lacks it. Empty without a workshop id.
-	std::string addonUrl;
-};
+struct MenuPanoramaCfg;
 
 // Backing store for the public ICS2Menus API. Holds menus by handle plus per-player display state,
 // renders them as panorama windows, and routes clicks.
@@ -81,9 +70,9 @@ public:
 
 	// Yield this slot to another plugin's own menus.
 	// When busy is set, any open cs2menus menu for the slot is cancelled
-	// and further Show calls for it are refused until cleared.
+	// and further Show calls for it are refused until every owner that set it cleared it or unloaded.
 	// The host drives this off its own menu open/close. cs2menus never auto-reopens on clear.
-	void SetExternalBusy(int slot, bool busy);
+	void SetExternalBusy(PluginId owner, int slot, bool busy);
 
 	// Drop everything without firing callbacks. Call from plugin Unload().
 	void Shutdown();
@@ -92,8 +81,7 @@ public:
 	// Main thread. Returns how many of its menus hadn't ended.
 	int DropOwnedBy(PluginId owner);
 
-	// Apply settings parsed from core.cfg.
-	void Configure(const MenuManagerSettings &settings);
+	void Configure(const MenuPanoramaCfg &config);
 
 	// Record the calling thread as the main/game thread. Call once from Load.
 	// Lets the API run engine-touching work inline, or defer it to GameFrame off-thread.
@@ -134,6 +122,7 @@ private:
 		int startItem = -1; // the first selected item, -1 for none
 		// Out of every display, freed on the next Tick. Update refuses it.
 		bool ended = false;
+		unsigned revision = 0;
 		// An Update from off the game thread, applied on the next frame.
 		std::optional<MenuSpec> pendingUpdate;
 	};
@@ -168,8 +157,8 @@ private:
 		float expireTime = 0.0f; // absolute MenuNow time, 0 = no expire
 		uint64_t prevButtons = 0;
 		bool buttonsPrimed = false;
-		// Another plugin's menus own this slot's screen, see SetExternalBusy.
-		bool externalBusy = false;
+		// The plugins whose own menus have this slot's screen, see SetExternalBusy.
+		std::vector<PluginId> busyOwners;
 		// Which of Tabs each tab row button is, kNavMore for "+N".
 		std::vector<int> panoramaNav;
 		// Panorama columns, showcase and studio: the item in each tile or button slot, -1 for none. For a Choice drawn in
@@ -213,13 +202,14 @@ private:
 			MenuConfirmFn onDone;
 			// onDone's plugin, 0 for unknown.
 			PluginId owner = 0;
+			// GuardLeave's, about the menu it was asked over: gone once the player is at another place in the history.
+			bool leaving = false;
 		};
 
 		Dialog dialog;
 		// The list popup's page: a Choice's options, a chip's, every tab or a row's details.
 		int editPage = 0;
 		// Menus behind and ahead of the current one, like a browser's history. Back retraces the player's own path.
-		// Per display rather than per menu, since one menu can be reached from several parents or shown directly.
 		std::vector<HistoryEntry> back;
 		std::vector<HistoryEntry> forward;
 		// The menu whose onSelect is running after the pick closed it (no keepOpen), so a Push from there still stacks it.
@@ -270,12 +260,20 @@ private:
 	// What a display holds besides its menus, so the slot's next one doesn't open with it. Returns the typing it ended.
 	EndedInput ClearDisplayState(int slot);
 
+	// Runs a plugin's callback. False when there is none or callbacks are nested too deep.
+	// All by value: the callback may free the menu they come from.
+	template<typename... P, typename... A>
+	bool Call(std::function<void(P...)> callback, A... args);
+	// Closes the popup and calls one of the window's callbacks with the menu, the slot and `args`.
+	template<typename... P, typename... A>
+	void CallFromWindow(int slot, const std::function<void(P...)> &callback, A... args);
+
 	// Run a selection: invoke onSelect, then close + fire End(Selected)
 	// unless keepOpen, else re-render.
 	void Select(int slot, int itemIndex);
 
 	static int ClampValue(const MenuItem &item, int value);
-	std::string ValueText(int slot, const MenuDef &def, const MenuItem &item) const;
+	std::string ValueText(int slot, const MenuItem &item) const;
 	// Stores a player's change and fires onChange. Re-renders even when the value didn't move.
 	void ChangeValue(int slot, int itemIndex, int value);
 	// A Stepper moves by steps * step (clamped), a Choice by steps options (wrapping), a Toggle flips.
@@ -289,6 +287,7 @@ private:
 	void PickChip(int slot, int chip, int selected);
 	// Close or Back with unsaved changes: asks first and calls `leave` on Discard. False when nothing is edited.
 	bool GuardLeave(int slot, bool wholeDisplay, std::function<void()> leave);
+	void DropLeaveDialog(int slot);
 	void StopEdit(int slot);
 	void AnswerDialog(int slot, bool confirmed);
 
@@ -315,15 +314,29 @@ private:
 	bool HasForward(int slot) const;
 
 	// Ends the forward history, as opening something new does in a browser.
-	// `opening`, the menu about to be shown, doesn't end: it's in there after a Back.
-	void DropForward(int slot, MenuHandle opening);
-	// Fires MenuEnd for every history menu that isn't `current` or still in the history, then forgets them.
-	void EndMenus(int slot, std::vector<MenuHandle> menus, MenuHandle current, MenuEndReason reason);
+	void DropForward(int slot);
+	// Ends the ones the slot no longer has on screen or in its history.
+	void EndMenus(int slot, const std::vector<MenuHandle> &menus, MenuEndReason reason);
 
 	void Render(int slot);
-	void RenderPanorama(int slot);
-	// The slot's panorama window again, when it has one up.
-	void RedrawPanorama(int slot);
+	// After a callback, which may have shown another menu.
+	void RenderIfShown(int slot, MenuHandle menu);
+
+	// OnPanoramaClick's, once the click is known to be for the menu.
+	void ClickMenu(int slot, panorama_hud::Click click, int index);
+	void ClickStep(int slot, int button);
+	void ClickInput(int slot);
+	void ClickChip(int slot, int index);
+	void ClickLetter(int slot, int letter);
+	void ClickListRow(int slot, int row);
+	void ClickNav(int slot, int index);
+	void ClickItem(int slot, int index);
+	void ClickItemStep(int slot, int index, int steps);
+	void ClickCorner(int slot, int index);
+	void ClickPager(int slot, int pages);
+	// The buttons only the studio has.
+	void ClickStudio(int slot, panorama_hud::Click click, int index);
+
 	// The item behind row, tile or button `index` of the page as last drawn, -1 for none.
 	int ClickedItem(int slot, int index) const;
 
@@ -350,6 +363,7 @@ private:
 	std::vector<IndexRange> Groups(const MenuDef &def, int most) const;
 	// A list or grid in letter order without sections or tabs, longer than a page:
 	// the letters the jump chip offers, at most kJumpSlots, the smallest neighbors sharing one. Empty for any other menu.
+	// Empty too when the plugin's chips leave no room for the jump chip.
 	std::vector<IndexRange> JumpLetters(const MenuDef &def, const std::vector<Page> &pages) const;
 	// A Choice the showcase and the studio draw in place, as that many segments. 0 for any other item.
 	static int Segments(const MenuItem &item);
@@ -371,6 +385,24 @@ private:
 
 	std::vector<TabEntry> Tabs(int slot, const MenuDef &def, const std::vector<Page> &pages, int page) const;
 	void PickTab(int slot, int tab);
+
+	void DrawHeader(int slot, const MenuDef &def, panorama_hud::View &view) const;
+	void DrawInput(int slot, const MenuDef &def, panorama_hud::View &view) const;
+	static void DrawInfo(const MenuInfo &info, panorama_hud::View &view);
+	void DrawPinned(const MenuDef &def, panorama_hud::View &view) const;
+	void DrawControls(int slot, const MenuDef &def, panorama_hud::View &view);
+	void DrawHints(int slot, panorama_hud::View &view) const;
+	void DrawItems(int slot, const MenuDef &def, const Page &page, panorama_hud::View &view);
+	panorama_hud::View::Row ItemRow(int slot, const MenuDef &def, const MenuItem &item) const;
+	void DrawHeads(const MenuDef &def, const Page &page, panorama_hud::View &view) const;
+	static void DrawChips(const MenuDef &def, panorama_hud::View &view);
+	static void DrawPager(const std::vector<Page> &pages, int page, panorama_hud::View &view);
+	void DrawTabs(int slot, const std::vector<TabEntry> &tabs, panorama_hud::View &view);
+	static void DrawStepper(const MenuItem &item, panorama_hud::View::StepPopup &step);
+	// Closes a popup that has nothing left to show, or it would take the next close press unseen.
+	// `letter` is the page's among `letters`.
+	void DrawPopup(int slot, const MenuDef &def, const std::vector<TabEntry> &tabs, const std::vector<IndexRange> &letters, int letter,
+				   panorama_hud::View &view);
 	// The layout the menu asks for when the addon has it, else the list.
 	panorama_hud::Layout PanoramaLayout(const MenuDef &def) const;
 	// The item a showcase draws under its buttons instead of on its page, -1 for none.
@@ -390,15 +422,11 @@ private:
 	// Runs `change` on a menu's paging while its viewer keeps their page's first item.
 	void Repage(MenuHandle menu, MenuDef &def, const std::function<void()> &change);
 	// Shown after an item's text: a value item's value, else its subtext. Nothing for a readout, its subtext leads.
-	std::string SuffixText(int slot, const MenuDef &def, const MenuItem &item) const;
+	std::string SuffixText(int slot, const MenuItem &item) const;
 	// A readout as "subtext: text".
 	static std::string LineText(const MenuItem &item);
 	// Never picked: disabled, or a readout.
 	static bool Inert(const MenuItem &item);
-
-	// Re-render `menu` where it's on screen (after a live mutation).
-	// Defers to the next GameFrame if called off the main thread.
-	void RefreshMenu(MenuHandle menu);
 
 	// An open dialog, typing or popup first, then Back, or exit at the root.
 	void NavClose(int slot);
@@ -440,7 +468,10 @@ private:
 	// Queued by off-thread callers, drained on main at the top of Tick (lock held).
 	std::vector<std::function<void()>> m_pending;
 
-	MenuManagerSettings m_settings;
+	std::string m_fontClass;
+	bool m_sounds = false;
+	// The addon's workshop page, given to players when the server lacks it. Empty without a workshop id.
+	std::string m_addonUrl;
 	std::string m_titleClass;
 	std::string m_itemClass;
 	std::string m_disabledClass;

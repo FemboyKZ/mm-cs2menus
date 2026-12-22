@@ -33,7 +33,6 @@ PLUGIN_GLOBALVARS();
 
 ICvar *g_pICvar = nullptr;
 static CS2MenusClient g_menus;
-static bool g_busy[CONSUMER_MAXPLAYERS] = {};
 static MenuHandle g_demo[CONSUMER_MAXPLAYERS] = {};
 static int g_picks[CONSUMER_MAXPLAYERS] = {};
 static bool g_typing[CONSUMER_MAXPLAYERS] = {};
@@ -125,15 +124,6 @@ bool ConsumerPlugin::Load(PluginId id, ISmmAPI *ismm, char *error, size_t maxlen
 bool ConsumerPlugin::Unload(char * /*error*/, size_t /*maxlen*/)
 {
 	m_DispatchConCommand.Remove(g_pICvar);
-	// The slots this plugin made busy would refuse every plugin's menus until their players reconnect.
-	const bool menus = g_menus.Revalidate();
-	for (int slot = 0; menus && slot < CONSUMER_MAXPLAYERS; slot++)
-	{
-		if (g_busy[slot])
-		{
-			g_menus->SetExternalBusy(slot, false);
-		}
-	}
 	// Ends this plugin's menus while their callbacks can still run.
 	g_menus.Shutdown();
 	return true;
@@ -274,6 +264,10 @@ static MenuSpec ShowcaseMenu(bool studio)
 		MenuItem *pose = Add(spec, "Pose", "Pose", MenuItemKind::Choice);
 		pose->options = {"Idle", "Inspect"};
 		pose->control = true;
+		Add(spec, "Pose", "Lights", MenuItemKind::Toggle)->control = true;
+		MenuItem *zoom = Add(spec, "Pose", "Zoom", MenuItemKind::Stepper);
+		zoom->max = 5;
+		zoom->control = true;
 	}
 	spec.onSelect = [](MenuHandle, int slot, int, const std::string &id) { Say(slot, "Picked " + id); };
 	spec.onChange = [](MenuHandle, int slot, int, const std::string &id, int value) { Say(slot, id + " = " + std::to_string(value)); };
@@ -482,6 +476,9 @@ KHook::Return<void> ConsumerPlugin::Hook_DispatchConCommand(ICvar *, ConCommandR
 
 	if (strstr(msg, "!cs2menu"))
 	{
+		// Whoever had the slot before may have left some.
+		g_picks[slot] = 0;
+		g_typed[slot].clear();
 		g_demo[slot] = g_menus.Show(slot, DemoMenu(slot));
 		return {KHook::Action::Supersede};
 	}
@@ -495,9 +492,9 @@ KHook::Return<void> ConsumerPlugin::Hook_DispatchConCommand(ICvar *, ConCommandR
 	// cs2menus forgets a slot's busy flag when its player leaves, so set it, never toggle it.
 	if (strstr(msg, "!cs2busy") || strstr(msg, "!cs2free"))
 	{
-		g_busy[slot] = strstr(msg, "!cs2busy") != nullptr;
-		g_menus->SetExternalBusy(slot, g_busy[slot]);
-		META_CONPRINTF("[CS2Menus-test] slot %d external-busy: %d\n", slot, g_busy[slot] ? 1 : 0);
+		const bool busy = strstr(msg, "!cs2busy") != nullptr;
+		g_menus->SetExternalBusy(slot, busy);
+		META_CONPRINTF("[CS2Menus-test] slot %d external-busy: %d\n", slot, busy ? 1 : 0);
 		return {KHook::Action::Supersede};
 	}
 

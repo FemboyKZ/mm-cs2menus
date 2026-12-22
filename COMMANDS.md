@@ -20,7 +20,7 @@ The server console always has full access.
 
 | Console                  | Default flag | Description                                                |
 | ------------------------ | ------------ | ---------------------------------------------------------- |
-| `mm_menus_reload`        | `z` root     | Reload core.cfg                                            |
+| `mm_menus_reload`        | `z` root     | Reload core.cfg and translations                           |
 | `mm_menus_version`       | `z` root     | Print plugin and interface versions                        |
 | `mm_menus_panorama_diag` | `z` root     | Print panorama signatures, addon mount, clicks and windows |
 | `mm_menu_close`          | open         | Go back in the open menu, or close it                      |
@@ -33,7 +33,7 @@ The server console always has full access.
 
 ## admin_overrides.cfg examples
 
-```json
+```text
 "Overrides"
 {
     "menus_reload"          "i"  // let config-flag admins reload instead of root only

@@ -2,14 +2,14 @@ name: KV Lint
 
 on:
   push:
-    branches: ["*"]
+    branches: ["**"]
     paths:
       - "translations/**"
       - "configs/**"
       - "kv-lint.toml"
       - ".github/workflows/kv-lint.yml"
   pull_request:
-    branches: ["*"]
+    branches: ["**"]
     paths:
       - "translations/**"
       - "configs/**"

@@ -1397,3 +1397,51 @@ VerticalScrollBar:hover .ScrollThumb {
 .snd .tab:active {
 	sound: "UIPanorama.generic_button_press";
 }
+
+.snd .hist-btn:not(.disabled):hover {
+	sound: "UIPanorama.generic_button_rollover";
+}
+
+.snd .hist-btn:not(.disabled):active {
+	sound: "UIPanorama.generic_button_press";
+}
+
+.snd .chip:not(.note):hover {
+	sound: "UIPanorama.generic_button_rollover";
+}
+
+.snd .chip:not(.note):active {
+	sound: "UIPanorama.generic_button_press";
+}
+
+.snd .scope-chip.button:hover {
+	sound: "UIPanorama.generic_button_rollover";
+}
+
+.snd .scope-chip.button:active {
+	sound: "UIPanorama.generic_button_press";
+}
+
+.snd .dlg-btn:hover {
+	sound: "UIPanorama.generic_button_rollover";
+}
+
+.snd .dlg-btn:active {
+	sound: "UIPanorama.generic_button_press";
+}
+
+.snd .input-bar:hover {
+	sound: "UIPanorama.generic_button_rollover";
+}
+
+.snd .input-bar:active {
+	sound: "UIPanorama.generic_button_press";
+}
+
+.snd .input-x:hover {
+	sound: "UIPanorama.generic_button_rollover";
+}
+
+.snd .input-x:active {
+	sound: "UIPanorama.generic_button_press";
+}

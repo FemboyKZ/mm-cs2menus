@@ -1,4 +1,4 @@
-"""Fails when fonts.css, kPanoramaFonts in src/cs2menus.cpp and the Font comment in configs/core.cfg list different faces.
+"""Fails when fonts.css, kPanoramaFonts in src/config/config.cpp and the Font comment in configs/core.cfg list different faces.
 
 py check_fonts.py
 """
@@ -16,7 +16,7 @@ def read(*parts):
 
 
 css = read("workshop", "panorama", "styles", "custom_game", "cs2menus", "fonts.css")
-plugin = read("src", "cs2menus.cpp")
+plugin = read("src", "config", "config.cpp")
 config = read("configs", "core.cfg")
 
 table = re.search(r"kPanoramaFonts\[\] = \{(.*?)\};", plugin, re.S)
@@ -26,7 +26,7 @@ if not table or not comment:
 
 lists = {
     "fonts.css": re.findall(r"^\.font-([a-z0-9-]+)\s*\{", css, re.M),
-    "src/cs2menus.cpp": re.findall(r'"([a-z0-9-]+)"', table.group(1)),
+    "src/config/config.cpp": re.findall(r'"([a-z0-9-]+)"', table.group(1)),
     "configs/core.cfg": re.findall(
         r"[a-z0-9][a-z0-9-]*", comment.group(1).replace("//", " ")
     ),

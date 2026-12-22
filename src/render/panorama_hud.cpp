@@ -536,7 +536,8 @@ namespace
 			}
 		}
 
-		void Control(const std::string &panel, const panorama_hud::View::Row &row)
+		template<typename T>
+		void Control(const std::string &panel, const T &row)
 		{
 			Class(panel, "disabled", row.disabled);
 			Swap(panel, ControlClass(row.control));
@@ -809,7 +810,7 @@ namespace
 				WriteBadges(w, panel, w.Id("tag%d", i), *row);
 				w.Class(panel, "half", row->half);
 				w.Class(panel, "heading", row->heading);
-				w.Class(panel, "disabled", row->disabled);
+				w.Control(panel, *row);
 			}
 			w.Class(panel, "hidden", !slots[i]);
 		}
@@ -836,30 +837,11 @@ namespace
 		}
 	}
 
-	// How many characters a name shows as: code points, without the zero width and soft hyphen ones.
-	size_t ShownLength(const std::string &text)
-	{
-		size_t n = 0;
-		for (size_t i = 0; i < text.size(); i++)
-		{
-			const unsigned char c = static_cast<unsigned char>(text[i]);
-			if ((c & 0xC0) == 0x80)
-			{
-				continue;
-			}
-			const bool zeroWidth = c == 0xE2 && i + 2 < text.size() && static_cast<unsigned char>(text[i + 1]) == 0x80
-								   && (static_cast<unsigned char>(text[i + 2]) & 0xFC) == 0x8C;
-			const bool softHyphen = c == 0xC2 && i + 1 < text.size() && static_cast<unsigned char>(text[i + 1]) == 0xAD;
-			n += zeroWidth || softHyphen ? 0 : 1;
-		}
-		return n;
-	}
-
-	// The whole name on hover, for a tile whose two lines cut it at `fits` characters. Emptied otherwise: a tile without
+	// The whole name on hover, for a tile whose two lines hold `fits` cells, see TextCells. Emptied otherwise: a tile without
 	// an image shows the label, for the room it takes.
-	void WriteLongName(Writer &w, const std::string &panel, int i, const std::string &name, bool tile, size_t fits)
+	void WriteLongName(Writer &w, const std::string &panel, int i, const std::string &name, bool tile, int fits)
 	{
-		const bool cut = tile && ShownLength(name) > fits;
+		const bool cut = tile && panorama_hud::TextCells(name) > fits;
 		w.Flag(panel, "long", cut);
 		w.Text(w.Id("full%d", i), cut ? name : std::string());
 	}
@@ -930,8 +912,8 @@ namespace
 							  : view.tiles == MenuTileSize::Large  ? "size-l"
 							  : view.tiles == MenuTileSize::Medium ? "size-m"
 																   : "");
-		// What a tile's two lines hold, in characters.
-		const size_t fits = view.tiles == MenuTileSize::Small ? 28 : view.tiles == MenuTileSize::Medium ? 44 : 60;
+		// What a tile's two lines hold, in cells.
+		const int fits = view.tiles == MenuTileSize::Small ? 28 : view.tiles == MenuTileSize::Medium ? 44 : 60;
 		for (int i = 0; i < panorama_hud::kGridSlots; i++)
 		{
 			const bool used = i < static_cast<int>(view.rows.size());
@@ -1049,6 +1031,109 @@ namespace
 			w.Class(panel, "hidden", !used);
 		}
 		WritePager(w, view);
+	}
+
+	// The studio's hint pill, and its key list.
+	void WriteHints(Writer &w, const panorama_hud::View &view)
+	{
+		const std::string root = w.Id("root");
+		w.Class(root, "turning", view.turning);
+		w.Flag(root, "nohint", view.hint.empty());
+		for (int i = 0; i < panorama_hud::kHintParts; i++)
+		{
+			const bool used = i < static_cast<int>(view.hint.size());
+			const std::string panel = w.Id("hint%d", i);
+			if (used)
+			{
+				WriteKeys(w, view.hint[i], i, panorama_hud::kHintKeys, "hkey%d_%d", "htxt%d");
+				w.Class(panel, "caption", view.hint[i].keys.empty());
+			}
+			w.Class(panel, "hidden", !used);
+		}
+		w.Flag(root, "mirror", view.mirrored);
+		// The key list, in the info card's place while it's open. It always has the hint pill's switch.
+		const int helpRows = std::min(static_cast<int>(view.help.size()), panorama_hud::kHelpRows);
+		w.Flag(root, "help", view.helpOpen);
+		const std::string helpCard = w.Id("helpcard");
+		if (view.helpOpen || w.Touched(helpCard, "hidden"))
+		{
+			w.Class(helpCard, "hidden", !view.helpOpen);
+		}
+		if (view.helpOpen)
+		{
+			w.Var(w.Id("help_title"), view.helpTitle);
+			w.Var(w.Id("hinttoggle_lbl"), view.hintToggle);
+			for (int i = 0; i < panorama_hud::kHelpRows; i++)
+			{
+				const bool used = i < helpRows;
+				const std::string panel = w.Id("hrow%d", i);
+				if (used)
+				{
+					WriteKeys(w, view.help[i], i, panorama_hud::kHelpKeys, "hk%d_%d", "ht%d");
+				}
+				w.Class(panel, "hidden", !used);
+			}
+		}
+	}
+
+	// The studio's control panel.
+	void WriteControls(Writer &w, const panorama_hud::View &view)
+	{
+		w.Class(w.Id("controls"), "hidden", view.controls.empty());
+		const int controlCount = std::min(static_cast<int>(view.controls.size()), panorama_hud::kStudioControls);
+		const ButtonFlow controlFlow = FlowOf(view.controls, controlCount);
+		for (int i = 0; i < panorama_hud::kStudioControls; i++)
+		{
+			const bool used = i < controlCount;
+			const std::string panel = w.Id("ctl%d", i);
+			if (used)
+			{
+				const panorama_hud::View::ControlButton &control = view.controls[i];
+				w.Swap(panel, FillClass(controlFlow.fill[i]), "fill");
+				w.Var(w.Id("ctl_lbl%d", i), control.label);
+				w.Var(w.Id("ctl_sub%d", i), control.sub);
+				w.Control(panel, control);
+				WriteButtonKind(w, panel, control);
+			}
+			w.Class(panel, "hidden", !used);
+		}
+		// The row holds the key list's button too, so a lone tab shows beside it, if it has a name.
+		const int tabCount = static_cast<int>(view.controlTabs.size());
+		for (int i = 0; i < panorama_hud::kStudioControlTabs; i++)
+		{
+			const bool used = i < tabCount && (tabCount > 1 || !view.controlTabs[i].label.empty());
+			const std::string panel = w.Id("ctab%d", i);
+			if (used)
+			{
+				w.Var(w.Id("ctab_lbl%d", i), view.controlTabs[i].label);
+				w.Class(panel, "selected", view.controlTabs[i].selected);
+			}
+			w.Class(panel, "hidden", !used);
+		}
+	}
+
+	// The showcase's and the studio's pinned and secondary items.
+	void WriteAction(Writer &w, const panorama_hud::View &view)
+	{
+		const std::string action = w.Id("action");
+		w.Class(action, "hidden", view.action.empty());
+		if (!view.action.empty())
+		{
+			const std::string label = w.Id("action_lbl");
+			w.Var(label, view.action);
+			w.Swap(label, view.actionColor);
+			w.Class(action, "disabled", view.actionDisabled);
+		}
+		const std::string action2 = w.Id("action2");
+		if (!view.action2.empty() || w.Touched(action2, "hidden"))
+		{
+			w.Class(action2, "hidden", view.action2.empty());
+		}
+		if (!view.action2.empty())
+		{
+			w.Var(w.Id("action2_lbl"), view.action2);
+			w.Class(action2, "disabled", view.action2Disabled);
+		}
 	}
 
 	void WritePopups(Writer &w, const panorama_hud::View &view)
@@ -1246,17 +1331,20 @@ std::vector<int> panorama_hud::FitTabs(Layout layout, const std::vector<View::Na
 		}
 		return fits;
 	}
-	// The selected one and the pinned stay whatever happens, the others in order while there's room beside "+N".
+	// The selected one stays whatever happens, then the pinned, the others in order while there's room beside "+N".
 	std::vector<bool> kept(count, false);
 	long long used = kTabMore;
 	int left = slots - 1;
-	for (int i = 0; i < count && left > 0; i++)
+	for (const bool selected : {true, false})
 	{
-		if (tabs[i].selected || tabs[i].pinned)
+		for (int i = 0; i < count && left > 0; i++)
 		{
-			kept[i] = true;
-			used += width(i);
-			left--;
+			if (!kept[i] && (selected ? tabs[i].selected : tabs[i].pinned))
+			{
+				kept[i] = true;
+				used += width(i);
+				left--;
+			}
 		}
 	}
 	for (int i = 0; i < count && left > 0; i++)
@@ -1519,94 +1607,10 @@ bool panorama_hud::Show(int slot, const View &view)
 		}
 		else
 		{
-			w.Class(root, "turning", view.turning);
-			w.Flag(root, "nohint", view.hint.empty());
-			for (int i = 0; i < kHintParts; i++)
-			{
-				const bool used = i < static_cast<int>(view.hint.size());
-				const std::string panel = w.Id("hint%d", i);
-				if (used)
-				{
-					WriteKeys(w, view.hint[i], i, kHintKeys, "hkey%d_%d", "htxt%d");
-					w.Class(panel, "caption", view.hint[i].keys.empty());
-				}
-				w.Class(panel, "hidden", !used);
-			}
-			w.Flag(root, "mirror", view.mirrored);
-			// The key list, in the info card's place while it's open. It always has the hint pill's switch.
-			const int helpRows = std::min(static_cast<int>(view.help.size()), kHelpRows);
-			w.Flag(root, "help", view.helpOpen);
-			const std::string helpCard = w.Id("helpcard");
-			if (view.helpOpen || w.Touched(helpCard, "hidden"))
-			{
-				w.Class(helpCard, "hidden", !view.helpOpen);
-			}
-			if (view.helpOpen)
-			{
-				w.Var(w.Id("help_title"), view.helpTitle);
-				w.Var(w.Id("hinttoggle_lbl"), view.hintToggle);
-				for (int i = 0; i < kHelpRows; i++)
-				{
-					const bool used = i < helpRows;
-					const std::string panel = w.Id("hrow%d", i);
-					if (used)
-					{
-						WriteKeys(w, view.help[i], i, kHelpKeys, "hk%d_%d", "ht%d");
-					}
-					w.Class(panel, "hidden", !used);
-				}
-			}
-			w.Class(w.Id("controls"), "hidden", view.controls.empty());
-			const int controlCount = std::min(static_cast<int>(view.controls.size()), kStudioControls);
-			const ButtonFlow controlFlow = FlowOf(view.controls, controlCount);
-			for (int i = 0; i < kStudioControls; i++)
-			{
-				const bool used = i < controlCount;
-				const std::string panel = w.Id("ctl%d", i);
-				if (used)
-				{
-					const View::ControlButton &control = view.controls[i];
-					w.Swap(panel, FillClass(controlFlow.fill[i]), "fill");
-					w.Var(w.Id("ctl_lbl%d", i), control.label);
-					w.Var(w.Id("ctl_sub%d", i), control.sub);
-					w.Class(panel, "disabled", control.disabled);
-					WriteButtonKind(w, panel, control);
-				}
-				w.Class(panel, "hidden", !used);
-			}
-			// The row holds the key list's button too, so a lone tab shows beside it, if it has a name.
-			const int tabCount = static_cast<int>(view.controlTabs.size());
-			for (int i = 0; i < kStudioControlTabs; i++)
-			{
-				const bool used = i < tabCount && (tabCount > 1 || !view.controlTabs[i].label.empty());
-				const std::string panel = w.Id("ctab%d", i);
-				if (used)
-				{
-					w.Var(w.Id("ctab_lbl%d", i), view.controlTabs[i].label);
-					w.Class(panel, "selected", view.controlTabs[i].selected);
-				}
-				w.Class(panel, "hidden", !used);
-			}
+			WriteHints(w, view);
+			WriteControls(w, view);
 		}
-		const std::string action = w.Id("action");
-		w.Class(action, "hidden", view.action.empty());
-		if (!view.action.empty())
-		{
-			const std::string label = w.Id("action_lbl");
-			w.Var(label, view.action);
-			w.Swap(label, view.actionColor);
-			w.Class(action, "disabled", view.actionDisabled);
-		}
-		const std::string action2 = w.Id("action2");
-		if (!view.action2.empty() || w.Touched(action2, "hidden"))
-		{
-			w.Class(action2, "hidden", view.action2.empty());
-		}
-		if (!view.action2.empty())
-		{
-			w.Var(w.Id("action2_lbl"), view.action2);
-			w.Class(action2, "disabled", view.action2Disabled);
-		}
+		WriteAction(w, view);
 	}
 	else
 	{

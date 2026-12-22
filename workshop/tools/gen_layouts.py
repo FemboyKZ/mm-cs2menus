@@ -1,5 +1,5 @@
 """Builds every layout but notice.xml, which is written by hand.
-The slot counts are the constants in src/render/panorama_hud.h named beside each below, keep the two in step.
+The slot counts come from the constants in src/render/panorama_hud.h.
 
     py gen_layouts.py
 """
@@ -17,26 +17,44 @@ LAYOUTS = os.path.join(
     "cs2menus",
 )
 
-TABS = 10  # kTabSlots
-ROWS = 18  # kItemSlots
-CHIPS = 6  # kChipSlots
-LIST = 16  # kListSlots
-STEPS = 4  # kStepButtons
-JUMP = 36  # kJumpSlots
-TILES = 24  # kGridSlots
-BUTTONS = 24  # kShowcaseSlots
-INFO_ROWS = 10  # kInfoRows
-INFO_BANDS = 5  # kInfoBands
-CONTROLS = 18  # kStudioControls
-CONTROL_TABS = 4  # kStudioControlTabs
-HINT_PARTS = 5  # kHintParts
-HINT_KEYS = 4  # kHintKeys
-HELP_ROWS = 9  # kHelpRows
-HELP_KEYS = 3  # kHelpKeys
-COLUMNS = 4  # kColumns
-COLUMN_ROWS = 16  # kColumnRows
-ROW_CELLS = 12  # kRowCells
-ROW_HEADS = 6  # kRowHeads
+with open(
+    os.path.join(
+        os.path.dirname(os.path.abspath(__file__)),
+        "..",
+        "..",
+        "src",
+        "render",
+        "panorama_hud.h",
+    ),
+    encoding="utf-8",
+) as header_file:
+    COUNTS = {
+        name: int(count)
+        for name, count in re.findall(
+            r"^\s*constexpr int (k\w+) = (\d+);", header_file.read(), re.M
+        )
+    }
+
+TABS = COUNTS["kTabSlots"]
+ROWS = COUNTS["kItemSlots"]
+CHIPS = COUNTS["kChipSlots"]
+LIST = COUNTS["kListSlots"]
+STEPS = COUNTS["kStepButtons"]
+JUMP = COUNTS["kJumpSlots"]
+TILES = COUNTS["kGridSlots"]
+BUTTONS = COUNTS["kShowcaseSlots"]
+INFO_ROWS = COUNTS["kInfoRows"]
+INFO_BANDS = COUNTS["kInfoBands"]
+CONTROLS = COUNTS["kStudioControls"]
+CONTROL_TABS = COUNTS["kStudioControlTabs"]
+HINT_PARTS = COUNTS["kHintParts"]
+HINT_KEYS = COUNTS["kHintKeys"]
+HELP_ROWS = COUNTS["kHelpRows"]
+HELP_KEYS = COUNTS["kHelpKeys"]
+COLUMNS = COUNTS["kColumns"]
+COLUMN_ROWS = COUNTS["kColumnRows"]
+ROW_CELLS = COUNTS["kRowCells"]
+ROW_HEADS = COUNTS["kRowHeads"]
 
 
 def ind(lines, levels=1):

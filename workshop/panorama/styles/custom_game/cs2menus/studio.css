@@ -297,161 +297,6 @@
 	flow-children: right-wrap;
 }
 
-.sbtn {
-	width: 138px;
-	height: 58px;
-	margin: 3px;
-	padding: 4px 6px;
-	border-radius: 3px;
-	border: 1px solid #ffffff14;
-	background-color: #ffffff0d;
-	transition-property: background-color, border-color;
-	transition-duration: 0.05s;
-}
-
-.sbtn:hover {
-	background-color: #ffffff1f;
-	border-color: #ffffff40;
-}
-
-.sbtn.disabled {
-	opacity: 0.6;
-}
-
-.sbtn.disabled:hover {
-	background-color: #ffffff0d;
-	border-color: #ffffff14;
-}
-
-.sbtn.type-toggle.on {
-	border-color: #24f09780;
-	background-color: #24f09726;
-}
-
-.sbtn.hidden {
-	visibility: collapse;
-}
-
-.sbtn-name {
-	max-width: 100%;
-	horizontal-align: center;
-	vertical-align: center;
-	font-size: 16px;
-	white-space: nowrap;
-	text-overflow: shrink;
-}
-
-.sbtn-sub {
-	width: 100%;
-	vertical-align: bottom;
-	font-size: 13px;
-	text-align: center;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-	opacity: 0.7;
-}
-
-.snd .sbtn:not(.disabled):hover {
-	sound: "UIPanorama.generic_button_rollover";
-}
-
-.snd .sbtn:not(.disabled):active {
-	sound: "UIPanorama.generic_button_press";
-}
-
-/* The pinned item's button under the buttons, as wide as their rows. The secondary item's before it, a column wide. */
-.action-row {
-	width: 426px;
-	margin: 0px 3px;
-	flow-children: right;
-}
-
-.action2-btn {
-	width: 138px;
-	height: 52px;
-	margin: 10px 6px 0px 0px;
-	border-radius: 3px;
-	border: 1px solid #ffffff14;
-	background-color: #ffffff0d;
-	transition-property: background-color, border-color;
-	transition-duration: 0.05s;
-}
-
-.action2-btn:hover {
-	background-color: #ffffff1f;
-	border-color: #ffffff40;
-}
-
-.action2-btn.disabled {
-	opacity: 0.35;
-}
-
-.action2-btn.disabled:hover {
-	background-color: #ffffff0d;
-	border-color: #ffffff14;
-}
-
-.action2-btn.hidden {
-	visibility: collapse;
-}
-
-.action2-label {
-	horizontal-align: center;
-	vertical-align: center;
-	font-size: 16px;
-	white-space: nowrap;
-}
-
-.snd .action2-btn:not(.disabled):hover {
-	sound: "UIPanorama.generic_button_rollover";
-}
-
-.snd .action2-btn:not(.disabled):active {
-	sound: "UIPanorama.generic_button_press";
-}
-
-.action-btn {
-	width: fill-parent-flow(1);
-	height: 52px;
-	margin-top: 10px;
-	border-radius: 3px;
-	border: 1px solid #24f09766;
-	background-color: #24f09726;
-	transition-property: background-color, border-color;
-	transition-duration: 0.05s;
-}
-
-.action-btn:hover {
-	border-color: #24f097b3;
-	background-color: #24f09740;
-}
-
-.action-btn.disabled {
-	opacity: 0.4;
-}
-
-.action-btn.hidden {
-	visibility: collapse;
-}
-
-.action-label {
-	horizontal-align: center;
-	vertical-align: center;
-	font-size: 18px;
-	font-weight: bold;
-	text-transform: uppercase;
-	letter-spacing: 1px;
-	white-space: nowrap;
-}
-
-.snd .action-btn:not(.disabled):hover {
-	sound: "UIPanorama.generic_button_rollover";
-}
-
-.snd .action-btn:not(.disabled):active {
-	sound: "UIPanorama.generic_button_press";
-}
-
 /* Popups open left of the box, level with its top: its width, its margin and a 14px gap. */
 #cs_root .popup {
 	horizontal-align: right;
@@ -576,43 +421,9 @@
 	sound: "UIPanorama.generic_button_press";
 }
 
-/* The buttons' roles, as in showcase.css, at the studio's sizes. */
-.sbtn.readout {
-	background-color: #00000000;
-	border-color: #ffffff0f;
-}
-
-.sbtn.readout:hover {
-	background-color: #00000000;
-	border-color: #ffffff0f;
-}
-
-.sbtn.readout .sbtn-sub {
-	vertical-align: top;
-	font-size: 11px;
-	letter-spacing: 1px;
-	text-transform: uppercase;
-}
-
-.sbtn.readout .sbtn-name {
-	vertical-align: bottom;
-	margin-bottom: 4px;
-	font-size: 18px;
-	font-weight: bold;
-}
-
-.sbtn.highlight,
 .cbtn.highlight {
 	border-color: #24f09780;
 	background-color: #24f09726;
-}
-
-.sbtn.span2 {
-	width: 282px;
-}
-
-.sbtn.span3 {
-	width: 426px;
 }
 
 .cbtn.span2 {
@@ -649,6 +460,27 @@
 	visibility: visible;
 }
 
+/* A value item: its name over its value, a Toggle lit while on. */
+.cbtn.type-toggle .cbtn-label,
+.cbtn.type-step .cbtn-label,
+.cbtn.type-choice .cbtn-label {
+	vertical-align: top;
+	margin-top: 3px;
+}
+
+.cbtn.type-toggle .cbtn-sub,
+.cbtn.type-step .cbtn-sub,
+.cbtn.type-choice .cbtn-sub {
+	visibility: visible;
+	vertical-align: bottom;
+	margin-bottom: 3px;
+}
+
+.cbtn.type-toggle.on {
+	border-color: #24f09780;
+	background-color: #24f09726;
+}
+
 .cbtn.readout .cbtn-label {
 	vertical-align: bottom;
 	margin-bottom: 2px;
@@ -673,7 +505,7 @@
 }
 
 /* A Choice drawn in place, as buttons.css has it for the box:
-   a control per option joined into one row. 5 don't divide 324, the last takes the rest. */
+   a control per option joined into one row. 4 don't divide 330, the last takes the rest. */
 .cbtn.seg {
 	margin: 3px 0px;
 	border-radius: 0px;

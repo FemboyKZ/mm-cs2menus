@@ -20,14 +20,14 @@ struct MenuPanoramaCfg
 
 struct MenuConfig
 {
-	mmu::config::GeneralBlock general;
+	std::string defaultLanguage = "en";
 	MenuPanoramaCfg panorama;
 
 	mmu::config::LogBlock log;
 };
 
-// Parse cfg/cs2menus/core.cfg into `config`. Returns true on success,
-// on failure `config` is left untouched (defaults remain in effect).
+// Parse cfg/cs2menus/core.cfg into `config`. Returns true on success, on failure `config` is left untouched.
+// A color or font the addon can't show falls back to its default, with a warning.
 bool MENU_LoadConfig(const char *path, MenuConfig &config);
 
 extern MenuConfig g_MenuConfig;

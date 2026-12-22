@@ -2,17 +2,19 @@ name: Layouts
 
 on:
   push:
-    branches: ["*"]
+    branches: ["**"]
     paths:
       - "workshop/**"
-      - "src/cs2menus.cpp"
+      - "src/config/config.cpp"
+      - "src/render/panorama_hud.*"
       - "configs/core.cfg"
       - ".github/workflows/layouts.yml"
   pull_request:
-    branches: ["*"]
+    branches: ["**"]
     paths:
       - "workshop/**"
-      - "src/cs2menus.cpp"
+      - "src/config/config.cpp"
+      - "src/render/panorama_hud.*"
       - "configs/core.cfg"
       - ".github/workflows/layouts.yml"
 
@@ -35,3 +37,5 @@ jobs:
         run: git diff --exit-code -- workshop/panorama/layout
       - name: Fonts
         run: python3 workshop/tools/check_fonts.py
+      - name: Palette
+        run: python3 workshop/tools/check_palette.py

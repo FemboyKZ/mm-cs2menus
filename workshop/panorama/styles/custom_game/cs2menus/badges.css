@@ -209,3 +209,11 @@
 .long:hover .sbtn-isub {
 	visibility: collapse;
 }
+
+.snd .tile-corner:hover {
+	sound: "UIPanorama.generic_button_rollover";
+}
+
+.snd .tile-corner:active {
+	sound: "UIPanorama.generic_button_press";
+}

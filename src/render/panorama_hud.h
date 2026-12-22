@@ -64,6 +64,12 @@ namespace panorama_hud
 	constexpr int kChipSlots = 6;
 	// Showcase and studio pages of image tiles (3 x 4), out of the buttons.
 	constexpr int kStudioImageSlots = 12;
+	// The heights of their lines in buttons.css, margins included, and what a page of them has on the screen, in pixels.
+	constexpr int kButtonLine = 64;
+	constexpr int kImageLine = 134;
+	constexpr int kHeadingLine = 26;
+	constexpr int kShowcaseHeight = 640;
+	constexpr int kStudioHeight = 576;
 	// Popups are shared by every row, so their ids don't grow with rows.
 	constexpr int kListSlots = 16;
 	constexpr int kStepButtons = 4;
@@ -324,6 +330,8 @@ namespace panorama_hud
 			bool disabled = false;
 			// As Row's.
 			std::string sub;
+			MenuItemKind control = MenuItemKind::Button;
+			bool on = false;
 			bool readout = false;
 			bool highlight = false;
 			int span = 1;

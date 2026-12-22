@@ -17,8 +17,6 @@
 #include "game/print.h"
 #include "game/players.h"
 
-#include <algorithm>
-#include <cctype>
 #include <cstdio>
 #include <cstring>
 #include <string>
@@ -102,9 +100,9 @@ public:
 		return g_MenuManager.GetActiveMenu(slot);
 	}
 
-	void SetExternalBusy(int slot, bool busy) override
+	void SetExternalBusy009(int slot, bool busy) override
 	{
-		g_MenuManager.SetExternalBusy(slot, busy);
+		g_MenuManager.SetExternalBusy(0, slot, busy);
 	}
 
 	bool ShowMessage(int slot, const char *text, MenuTone tone, float seconds) override
@@ -167,14 +165,19 @@ public:
 	{
 		g_MenuManager.HideNotice(slot, owner);
 	}
+
+	void SetExternalBusyFor(PluginId owner, int slot, bool busy) override
+	{
+		g_MenuManager.SetExternalBusy(owner, slot, busy);
+	}
 };
 
 static CS2MenusAPI g_CS2MenusAPI;
 
 void *CS2MenusPlugin::OnMetamodQuery(const char *iface, int *ret)
 {
-	// 009 is a new table, not a prefix extension: older clients must get nothing, or they call the wrong slots.
-	if (!strcmp(iface, CS2MENUS_INTERFACE))
+	// 010's table starts with 009's. Older clients must get nothing, or they call the wrong slots.
+	if (!strcmp(iface, CS2MENUS_INTERFACE) || !strcmp(iface, "ICS2Menus009"))
 	{
 		if (ret)
 		{
@@ -190,34 +193,12 @@ void *CS2MenusPlugin::OnMetamodQuery(const char *iface, int *ret)
 	return nullptr;
 }
 
-// Keeps `target` and says so when a color key can't be used, since a silently ignored color reads as a broken setting.
-static void ApplyHexColor(const char *key, const std::string &value, std::string &target)
+static bool IsAddonListed(const std::string &id)
 {
-	const bool hex = (value.size() == 7 || value.size() == 9) && value[0] == '#'
-					 && std::all_of(value.begin() + 1, value.end(), [](char c) { return std::isxdigit(static_cast<unsigned char>(c)) != 0; });
-	if (hex)
-	{
-		target = value;
-		return;
-	}
-	MMU_LOG_WARN("%s \"%s\" is not a #RRGGBB or #RRGGBBAA color, using %s.\n", key, value.c_str(), target.c_str());
-}
-
-// Checked against fonts.css by workshop/tools/check_fonts.py.
-static bool IsPanoramaFont(const std::string &name)
-{
-	static const char *const kPanoramaFonts[] = {
-		"stratum2",           "stratum2-light", "stratum2-medium", "stratum2-bold",  "stratum2-black",
-		"stratum2-condensed", "stratum2-mono",  "noto-sans",       "noto-sans-bold", "arial",
-	};
-	for (const char *font : kPanoramaFonts)
-	{
-		if (name == font)
-		{
-			return true;
-		}
-	}
-	return false;
+	ConVarRefAbstract extraAddons("mm_extra_addons");
+	std::string ids = extraAddons.IsValidRef() ? extraAddons.GetString().Get() : "";
+	std::erase(ids, ' ');
+	return ("," + ids + ",").find("," + id + ",") != std::string::npos;
 }
 
 // Checked every map: a MultiAddonManager reload or an mm_extra_addons change drops it from the list.
@@ -228,7 +209,8 @@ static void MountPanoramaAddon()
 	{
 		return;
 	}
-	if (!s_multiAddonManager->AddAddon(p.workshopId.c_str(), true))
+	// MultiAddonManager mounts its own list every map, and warns about an addon added twice.
+	if (IsAddonListed(p.workshopId) || !s_multiAddonManager->AddAddon(p.workshopId.c_str(), true))
 	{
 		return;
 	}
@@ -246,41 +228,24 @@ static void MountPanoramaAddon()
 	MMU_LOG_INFO("Mounting panorama addon %s through MultiAddonManager.\n", p.workshopId.c_str());
 }
 
-static void LoadAndApplyConfig()
+static bool LoadAndApplyConfig()
 {
 	char cfgPath[512];
 	snprintf(cfgPath, sizeof(cfgPath), "%s/cfg/cs2menus/core.cfg", g_SMAPI->GetBaseDir());
 
-	if (!MENU_LoadConfig(cfgPath, g_MenuConfig))
+	const bool read = MENU_LoadConfig(cfgPath, g_MenuConfig);
+	if (!read)
 	{
-		MMU_LOG_INFO("No core.cfg at %s, keeping the settings in use.\n", cfgPath);
+		MMU_LOG_WARN("%s is missing or isn't a \"cs2menus\" { } section, keeping the settings in use.\n", cfgPath);
 	}
-
-	MenuManagerSettings settings;
-
-	const MenuPanoramaCfg &p = g_MenuConfig.panorama;
-	if (IsPanoramaFont(p.font))
-	{
-		settings.panoramaFontClass = "font-" + p.font;
-	}
-	else
-	{
-		MMU_LOG_WARN("Panorama Font \"%s\" is not in fonts.css, using %s.\n", p.font.c_str(), settings.panoramaFontClass.c_str());
-	}
-	ApplyHexColor("Panorama TitleColor", p.titleColor, settings.panoramaTitleColor);
-	ApplyHexColor("Panorama ItemColor", p.itemColor, settings.panoramaItemColor);
-	ApplyHexColor("Panorama DisabledColor", p.disabledColor, settings.panoramaDisabledColor);
-	settings.panoramaSounds = p.sounds;
-	if (!p.workshopId.empty())
-	{
-		settings.addonUrl = "https://steamcommunity.com/sharedfiles/filedetails/?id=" + p.workshopId;
-	}
-
-	g_MenuManager.Configure(settings);
 
 	g_MenuTranslations.SetResolveColorTags(false);
 	g_MenuTranslations.Load(g_SMAPI->GetBaseDir(), "cs2menus");
-	g_MenuTranslations.SetDefaultLanguage(g_MenuConfig.general.defaultLanguage);
+	g_MenuTranslations.SetDefaultLanguage(g_MenuConfig.defaultLanguage);
+
+	// After the labels: it redraws the open menus.
+	g_MenuManager.Configure(g_MenuConfig.panorama);
+	return read;
 }
 
 // Tells the player when they lack access.
@@ -313,11 +278,14 @@ CON_COMMAND_F(mm_menus_reload, "Reload cs2menus core.cfg.", FCVAR_RELEASE | FCVA
 	{
 		return;
 	}
-	LoadAndApplyConfig();
-	MMU_LOG_INFO("Config reloaded.\n");
+	const bool read = LoadAndApplyConfig();
+	if (read)
+	{
+		MMU_LOG_INFO("Config reloaded.\n");
+	}
 	if (mmu::ValidSlot(slot))
 	{
-		Reply(slot, "Config reloaded.\n");
+		Reply(slot, read ? "Config reloaded.\n" : "core.cfg couldn't be read, the settings in use are kept.\n");
 	}
 }
 

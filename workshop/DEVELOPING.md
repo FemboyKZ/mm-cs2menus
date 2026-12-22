@@ -16,16 +16,17 @@ Edit the generator, not its output. Rerun the style generators and republish aft
 |                            | The game's SVG icons, scaled up              | The game draws an SVG at its own size                                              |
 | `tools/gen_tints.py`       | `tints.css`                                  | Graffiti tints: `img-tint_<id>`, `tint-<id>`                                       |
 
-`tools/check_fonts.py` fails when `fonts.css`, `kPanoramaFonts` in `src/cs2menus.cpp` and the `Font` comment in `configs/core.cfg` list different faces. CI runs it with the layout check.
+`tools/check_fonts.py` fails when `fonts.css`, `kPanoramaFonts` in `src/config/config.cpp` and the `Font` comment in `configs/core.cfg` list different faces, `tools/check_palette.py` when `menu.css` and `kPalette` have different colors. CI runs both with the layout check.
 
 ## Keep in step
 
-| When you change            | Also change                                                                                                 |
-| -------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| A layout's slot counts     | The `k...` constants in `src/render/panorama_hud.h` (`gen_layouts.py` names the one beside each count)      |
-| Tab row styles             | `kTabRow` and the pixel constants beside it in `src/render/panorama_hud.cpp`: the server can't measure text |
-| `cm-col<N>` in `menu.css`  | `kPalette` and `ToneColorClass` in `src/render/panorama_hud.cpp`                                            |
-| The classes in `fonts.css` | `kPanoramaFonts` in `src/cs2menus.cpp` and the `Font` comment in `configs/core.cfg` (`check_fonts.py`)      |
+| When you change                 | Also change                                                                                                    |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| A layout's slot counts          | The `k...` constant in `src/render/panorama_hud.h`, then rerun `gen_layouts.py`, which reads them              |
+| Tab row styles                  | `kTabRow` and the pixel constants beside it in `src/render/panorama_hud.cpp`: the server can't measure text    |
+| Button heights in `buttons.css` | `kButtonLine` and the heights beside it in `src/render/panorama_hud.h`, which page the showcase and the studio |
+| `cm-col<N>` in `menu.css`       | `kPalette` (`check_palette.py`) and `ToneColorClass` in `src/render/panorama_hud.cpp`                          |
+| The classes in `fonts.css`      | `kPanoramaFonts` in `src/config/config.cpp` and the `Font` comment in `configs/core.cfg` (`check_fonts.py`)    |
 
 ## Rules
 

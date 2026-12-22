@@ -4,6 +4,8 @@
 #include "utils/str.h"
 
 #include <algorithm>
+#include <cctype>
+#include <iterator>
 #include <string>
 #include <utility>
 #include <vector>
@@ -24,6 +26,40 @@ static void WarnRemoved(const std::string &section)
 	}
 }
 
+// Checked against fonts.css by workshop/tools/check_fonts.py.
+static bool IsPanoramaFont(const std::string &name)
+{
+	static const char *const kPanoramaFonts[] = {
+		"stratum2",           "stratum2-light", "stratum2-medium", "stratum2-bold",  "stratum2-black",
+		"stratum2-condensed", "stratum2-mono",  "noto-sans",       "noto-sans-bold", "arial",
+	};
+	return std::any_of(std::begin(kPanoramaFonts), std::end(kPanoramaFonts), [&name](const char *font) { return name == font; });
+}
+
+static void CheckColor(const char *key, std::string &value, const std::string &fallback)
+{
+	const bool hex = (value.size() == 7 || value.size() == 9) && value[0] == '#'
+					 && std::all_of(value.begin() + 1, value.end(), [](char c) { return std::isxdigit(static_cast<unsigned char>(c)) != 0; });
+	if (!hex)
+	{
+		MMU_LOG_WARN("Panorama %s \"%s\" is not a #RRGGBB or #RRGGBBAA color, using %s.\n", key, value.c_str(), fallback.c_str());
+		value = fallback;
+	}
+}
+
+static void CheckPanorama(MenuPanoramaCfg &cfg)
+{
+	const MenuPanoramaCfg defaults;
+	if (!IsPanoramaFont(cfg.font))
+	{
+		MMU_LOG_WARN("Panorama Font \"%s\" is not in fonts.css, using %s.\n", cfg.font.c_str(), defaults.font.c_str());
+		cfg.font = defaults.font;
+	}
+	CheckColor("TitleColor", cfg.titleColor, defaults.titleColor);
+	CheckColor("ItemColor", cfg.itemColor, defaults.itemColor);
+	CheckColor("DisabledColor", cfg.disabledColor, defaults.disabledColor);
+}
+
 static void ConfigHandler(const std::string &section, const std::string &key, const std::string &value, void *userdata)
 {
 	MenuConfig *cfg = static_cast<MenuConfig *>(userdata);
@@ -33,7 +69,14 @@ static void ConfigHandler(const std::string &section, const std::string &key, co
 
 	if (sec == "general")
 	{
-		known = mmu::config::ApplyGeneralKey(cfg->general, k, value) || mmu::config::ApplyLogKey(cfg->log, k, value);
+		if (k == "defaultlanguage")
+		{
+			cfg->defaultLanguage = value;
+		}
+		else
+		{
+			known = mmu::config::ApplyLogKey(cfg->log, k, value);
+		}
 	}
 	else if (sec == "menu" || sec == "chat" || sec == "html" || sec == "database")
 	{
@@ -47,7 +90,7 @@ static void ConfigHandler(const std::string &section, const std::string &key, co
 		}
 		else if (k == "mountaddon")
 		{
-			cfg->panorama.mountAddon = (value != "0");
+			mmu::config::ApplyBoolValue(key, value, cfg->panorama.mountAddon);
 		}
 		else if (k == "font")
 		{
@@ -67,7 +110,7 @@ static void ConfigHandler(const std::string &section, const std::string &key, co
 		}
 		else if (k == "sounds")
 		{
-			cfg->panorama.sounds = (value != "0");
+			mmu::config::ApplyBoolValue(key, value, cfg->panorama.sounds);
 		}
 		else
 		{
@@ -94,6 +137,7 @@ bool MENU_LoadConfig(const char *path, MenuConfig &config)
 		return false;
 	}
 
+	CheckPanorama(fresh.panorama);
 	config = std::move(fresh);
 	mmu::config::ApplyLogBlock(config.log);
 	return true;

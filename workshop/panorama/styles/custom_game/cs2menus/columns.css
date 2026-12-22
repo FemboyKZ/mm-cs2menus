@@ -185,6 +185,19 @@
 	visibility: collapse;
 }
 
+/* A value item's value shows on half a line too, a Toggle's tile is lit while it's on. */
+.col-tile.half.type-toggle .col-tile-sub,
+.col-tile.half.type-step .col-tile-sub,
+.col-tile.half.type-choice .col-tile-sub {
+	visibility: visible;
+	margin-top: 0px;
+	text-align: center;
+}
+
+.col-tile.type-toggle.on {
+	background-color: #24f09726;
+}
+
 /* A Heading item: a sub-heading inside the column. */
 .col-tile.heading {
 	height: 18px;
